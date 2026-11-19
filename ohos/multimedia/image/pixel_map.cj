@@ -20,7 +20,7 @@ package ohos.multimedia.image
 import ohos.graphics.color_space_manager.ColorSpaceManager
 import ohos.labels.APILevel
 import ohos.ffi.{RemoteDataLite, releaseFFIData}
-import ohos.business_exception.BusinessException
+import ohos.business_exception.{AsyncCallback, BusinessException}
 
 const BASE_MEDIA_ERR: Int32 = 62980096
 const ARG_SIZE_ONE: UIntNative = 1
@@ -58,6 +58,8 @@ foreign {
     func FfiOHOSScale(id: Int64, x: Float32, y: Float32): UInt32
 
     func FfiImagePixelMapImplScale(id: Int64, x: Float32, y: Float32, antiAliasing: Int32): UInt32
+
+    func FfiImagePixelMapImplApplyScale(id: Int64, x: Float32, y: Float32, antiAliasing: Int32): UInt32
 
     func FfiOHOSFlip(id: Int64, horizontal: Bool, vertical: Bool): UInt32
 
@@ -589,5 +591,72 @@ public class PixelMap <: RemoteDataLite {
             releaseFFIData(getID())
         }
         IMAGE_LOG.info("[PixelMap] ffi release success")
+    }
+
+    /**
+     * Scales the PixelMap in the horizontal and/or vertical dimensions.
+     *
+     * @param { Float32 } x - The scale ratio of width. Unit: Percentage.
+     * @param { Float32 } y - The scale ratio of height. Unit: Percentage.
+     * @param { ?AntiAliasingLevel } [level] - The anti-aliasing algorithm to be used. Default value: None.
+     * @throws { BusinessException } 7600104 - Failed to get image data.
+     *     Possible cause: Internal data is corrupted. Please check the logs for detailed information.
+     * @throws { BusinessException } 7600105 - The PixelMap has been released.
+     * @throws { BusinessException } 7600106 - The PixelMap has been passed to another thread.
+     * @throws { BusinessException } 7600201 - Unsupported operation because the PixelMap is locked.
+     * @throws { BusinessException } 7600206 - Invalid parameter.
+     * @throws { BusinessException } 7600301 - Failed to allocate memory.
+     *     Possible causes: 1. The resulting PixelMap size is too large. 2. The system is out of memory.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core",
+        throwexception: true
+    ]
+    public func applyScaleSync(x: Float32, y: Float32, level!: ?AntiAliasingLevel = None): Unit {
+        var antiAliasingLevel: Int32 = 0
+        if (let Some(levelValue) <- level) {
+            antiAliasingLevel = levelValue.value
+        }
+        unsafe {
+            let ret = FfiImagePixelMapImplApplyScale(getID(), x, y, antiAliasingLevel)
+            checkAndThrow(ret)
+        }
+    }
+
+    /**
+     * The method is used for the transformation of the image formats. Pixel data will be changed by calling this
+     * method.
+     *
+     * @param { PixelMapFormat } targetPixelFormat - The pixel format for pixelmap conversion.
+     * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 62980115 - Invalid input parameter.
+     * @throws { BusinessException } 62980111 - The image source data is incomplete.
+     * @throws { BusinessException } 62980274 - The conversion failed.
+     * @throws { BusinessException } 62980276 - The type to be converted is an unsupported target pixel format.
+     * @throws { BusinessException } 62980178 - Failed to create the pixelmap.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core",
+        throwexception: true
+    ]
+    public func convertPixelFormat(targetPixelFormat: PixelMapFormat, callback: AsyncCallback<Unit>): Unit {
+        let targetFormat = targetPixelFormat.getValue()
+        spawn {
+            let errCode = unsafe { FfiImagePixelMapImplConvertPixelMapFormat(getID(), targetFormat) }
+            if (errCode == 0) {
+                callback(None, Some(()))
+            } else {
+                let newErrCode = convertErrCode(errCode)
+                let errMsg = if (let Some(msg) <- ERRCODE_MAP.get(newErrCode)) {
+                    msg
+                } else {
+                    "Unrecognized error code"
+                }
+                callback(Some(BusinessException(Int32(newErrCode), errMsg)), None)
+            }
+        }
     }
 }

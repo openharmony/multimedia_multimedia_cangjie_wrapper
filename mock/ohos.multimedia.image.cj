@@ -16,6 +16,7 @@
 package ohos.multimedia.image
 
 import ohos.callback_invoke.Callback0Argument
+import ohos.business_exception.AsyncCallback
 import ohos.graphics.color_space_manager.ColorSpaceManager
 import ohos.labels.APILevel
 import ohos.resource_manager.RawFileDescriptor
@@ -1223,6 +1224,77 @@ extend DecodingDynamicRange <: Equatable<DecodingDynamicRange> {
 }
 
 @!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.Multimedia.Image.Core"
+]
+public enum AntiAliasingLevel {
+    /**
+     * Nearest neighbor interpolation.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    NoneLevel
+    |
+    /**
+     * Bilinear interpolation.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    Low
+    |
+    /**
+     * Bilinear interpolation with mipmap enabled. You are advised to use this value when zooming out an image.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    Medium
+    |
+    /**
+     * Cubic interpolation.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    High
+    | ...
+}
+
+extend AntiAliasingLevel <: ToString {
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    public func toString(): String {
+        return String()
+    }
+}
+
+extend AntiAliasingLevel <: Equatable<AntiAliasingLevel> {
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    public operator func ==(other: AntiAliasingLevel): Bool {
+        return true
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    public operator func !=(other: AntiAliasingLevel): Bool {
+        return true
+    }
+}
+
+@!APILevel[
     since: "22",
     syscap: "SystemCapability.Multimedia.Image.Core"
 ]
@@ -1945,7 +2017,25 @@ public class PixelMap <: RemoteDataLite {
     public func release(): Unit {
         return ()
     }
-    
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core",
+        throwexception: true
+    ]
+    public func applyScaleSync(x: Float32, y: Float32, level!: ?AntiAliasingLevel = None): Unit {
+        return ()
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core",
+        throwexception: true
+    ]
+    public func convertPixelFormat(targetPixelFormat: PixelMapFormat, callback: AsyncCallback<Unit>): Unit {
+        callback(None, Some(()))
+    }
+
     public init(id: Int64) {
     }
 
