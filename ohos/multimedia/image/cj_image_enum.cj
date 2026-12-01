@@ -1413,6 +1413,66 @@ public enum DecodingDynamicRange {
 
 
 /**
+ * Enumerates the anti-aliasing levels.
+ */
+@Derive[ToString, Equatable]
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.Multimedia.Image.Core"
+]
+public enum AntiAliasingLevel {
+    /**
+     * Nearest neighbor interpolation.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    NoneLevel
+    |
+    /**
+     * Bilinear interpolation.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    Low
+    |
+    /**
+     * Bilinear interpolation with mipmap enabled. You are advised to use this value when zooming out an image.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    Medium
+    |
+    /**
+     * Cubic interpolation.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Image.Core"
+    ]
+    High
+    | ...
+
+    prop value: Int32 {
+        get() {
+            match (this) {
+                case NoneLevel => return 0
+                case Low => return 1
+                case Medium => return 2
+                case High => return 3
+                case _ => throw BusinessException(62980115, "Parameter error.")
+            }
+        }
+    }
+}
+
+
+/**
  * Enumerates packing dynamic range.
  */
 @Derive[ToString, Equatable]
