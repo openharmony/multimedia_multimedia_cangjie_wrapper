@@ -16,6 +16,7 @@
 package ohos.file.photo_access_helper
 
 import ohos.app.ability.ui_ability.*
+import ohos.business_exception.AsyncCallback
 import ohos.callback_invoke.*
 import ohos.data.data_share_predicates.*
 import ohos.labels.*
@@ -1677,5 +1678,281 @@ public class PhotoAsset {
     
     public init() {
         super()
+    }
+}
+
+/**
+ * Represents the text information about the recommended images.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public class TextContextInfo {
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop text: ?String {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public init(text!: ?String = None) {}
+}
+
+/**
+ * Defines the image recommendation options.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public class RecommendationOptions {
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop recommendationType: ?RecommendationType {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop textContextInfo: ?TextContextInfo {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public init(recommendationType!: ?RecommendationType = None, textContextInfo!: ?TextContextInfo = None) {}
+}
+
+/**
+ * Defines the base class of the image and video selection options.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public open class BaseSelectOptions {
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop mimeType: ?PhotoViewMimeTypes {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop maxSelectNumber: ?Int32 {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isSearchSupported: ?Bool {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isPhotoTakingSupported: ?Bool {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop recommendationOptions: ?RecommendationOptions {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop preselectedUris: ?Array<String> {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isPreviewForSingleSelectionSupported: ?Bool {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+}
+
+/**
+ * Defines the options for selecting images or videos.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public class PhotoSelectOptions <: BaseSelectOptions {
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isEditSupported: ?Bool {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isOriginalSupported: ?Bool {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop subWindowName: ?String {
+        get() {
+            return None
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public init(
+        mimeType!: ?PhotoViewMimeTypes = None,
+        maxSelectNumber!: ?Int32 = None,
+        isSearchSupported!: ?Bool = None,
+        isPhotoTakingSupported!: ?Bool = None,
+        recommendationOptions!: ?RecommendationOptions = None,
+        preselectedUris!: ?Array<String> = None,
+        isPreviewForSingleSelectionSupported!: ?Bool = None,
+        isEditSupported!: ?Bool = None,
+        isOriginalSupported!: ?Bool = None,
+        subWindowName!: ?String = None
+    ) {
+        super()
+    }
+}
+
+/**
+ * Defines information about the images or videos selected.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public class PhotoSelectResult {
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop photoUris: Array<String> {
+        get() {
+            return Array<String>()
+        }
+        set(_) {}
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isOriginalPhoto: Bool {
+        get() {
+            return false
+        }
+        set(_) {}
+    }
+
+    public init() {}
+}
+
+/**
+ * PhotoViewPicker provides APIs for the user to select images and videos.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public class PhotoViewPicker {
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public init() {}
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core",
+        throwexception: true
+    ]
+    public func select(option: PhotoSelectOptions, callback: AsyncCallback<PhotoSelectResult>): Unit {
+        return ()
+    }
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core",
+        throwexception: true
+    ]
+    public func select(callback: AsyncCallback<PhotoSelectResult>): Unit {
+        return ()
     }
 }

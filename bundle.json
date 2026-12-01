@@ -29,6 +29,7 @@
         "global_cangjie_wrapper",
         "graphic_cangjie_wrapper",
         "hiviewdfx_cangjie_wrapper",
+        "startup_cangjie_wrapper",
         "media_library",
         "camera_framework",
         "image_framework",

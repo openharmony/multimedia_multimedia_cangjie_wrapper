@@ -1571,3 +1571,453 @@ public enum MemberType {
         }
     }
 }
+
+class TextContextInfoImpl {
+    var text_: ?String = None
+
+    init(text: ?String) {
+        this.text_ = text
+    }
+}
+
+/**
+ * Represents the text information about the recommended images.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public class TextContextInfo {
+    private let textContextInfoImpl: TextContextInfoImpl
+
+    /**
+     * Text based on which images are recommended. The text cannot exceed 250 characters. The default value is an empty
+     * string.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop text: ?String {
+        get() {
+            textContextInfoImpl.text_
+        }
+        set(value) {
+            textContextInfoImpl.text_ = value
+        }
+    }
+
+    /**
+     * TextContextInfo constructor.
+     *
+     * @param { ?String } [text] - Text based on which images are recommended. The text cannot exceed 250 characters.
+     * The default value is an empty string.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public init(text!: ?String = None) {
+        textContextInfoImpl = TextContextInfoImpl(text)
+    }
+}
+
+class RecommendationOptionsImpl {
+    var recommendationType_: ?RecommendationType = None
+    var textContextInfo_: ?TextContextInfo = None
+
+    init(recommendationType: ?RecommendationType, textContextInfo: ?TextContextInfo) {
+        this.recommendationType_ = recommendationType
+        this.textContextInfo_ = textContextInfo
+    }
+}
+
+/**
+ * Defines the image recommendation options. The image recommendation feature depends on the image data analysis
+ * capability, which varies with devices.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public class RecommendationOptions {
+    private let recommendationOptionsImpl: RecommendationOptionsImpl
+
+    /**
+     * Type of the recommended image.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop recommendationType: ?RecommendationType {
+        get() {
+            recommendationOptionsImpl.recommendationType_
+        }
+        set(value) {
+            recommendationOptionsImpl.recommendationType_ = value
+        }
+    }
+
+    /**
+     * Text based on which images are recommended. If both **recommendationType** and **textContextInfo** are set,
+     * **textContextInfo** takes precedence over **recommendationType**.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop textContextInfo: ?TextContextInfo {
+        get() {
+            recommendationOptionsImpl.textContextInfo_
+        }
+        set(value) {
+            recommendationOptionsImpl.textContextInfo_ = value
+        }
+    }
+
+    /**
+     * RecommendationOptions constructor.
+     *
+     * @param { ?RecommendationType } [recommendationType] - Type of the recommended image.
+     * @param { ?TextContextInfo } [textContextInfo] - Text based on which images are recommended. If both
+     * **recommendationType** and **textContextInfo** are set, **textContextInfo** takes precedence over
+     * **recommendationType**.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public init(
+        recommendationType!: ?RecommendationType = None,
+        textContextInfo!: ?TextContextInfo = None
+    ) {
+        recommendationOptionsImpl = RecommendationOptionsImpl(recommendationType, textContextInfo)
+    }
+}
+
+class BaseSelectOptionsImpl {
+    var mimeType_: ?PhotoViewMimeTypes
+    var maxSelectNumber_: ?Int32
+    var isSearchSupported_: ?Bool
+    var isPhotoTakingSupported_: ?Bool
+    var recommendationOptions_: ?RecommendationOptions
+    var preselectedUris_: ?Array<String>
+    var isPreviewForSingleSelectionSupported_: ?Bool
+
+    init(mimeType: ?PhotoViewMimeTypes, maxSelectNumber: ?Int32, isSearchSupported: ?Bool,
+        isPhotoTakingSupported: ?Bool, recommendationOptions: ?RecommendationOptions,
+        preselectedUris: ?Array<String>, isPreviewForSingleSelectionSupported: ?Bool) {
+        this.mimeType_ = mimeType
+        this.maxSelectNumber_ = maxSelectNumber
+        this.isSearchSupported_ = isSearchSupported
+        this.isPhotoTakingSupported_ = isPhotoTakingSupported
+        this.recommendationOptions_ = recommendationOptions
+        this.preselectedUris_ = preselectedUris
+        this.isPreviewForSingleSelectionSupported_ = isPreviewForSingleSelectionSupported
+    }
+}
+
+/**
+ * Defines the basic options for selecting media files from Gallery.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public open class BaseSelectOptions {
+    private let baseSelectOptionsImpl: BaseSelectOptionsImpl
+
+    init(mimeType: ?PhotoViewMimeTypes, maxSelectNumber: ?Int32, isSearchSupported: ?Bool,
+        isPhotoTakingSupported: ?Bool, recommendationOptions: ?RecommendationOptions,
+        preselectedUris: ?Array<String>, isPreviewForSingleSelectionSupported: ?Bool) {
+        baseSelectOptionsImpl = BaseSelectOptionsImpl(mimeType, maxSelectNumber, isSearchSupported,
+            isPhotoTakingSupported, recommendationOptions, preselectedUris, isPreviewForSingleSelectionSupported)
+    }
+
+    /**
+     * Available media file types. **IMAGE_VIDEO_TYPE** is used by default.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop mimeType: ?PhotoViewMimeTypes {
+        get() {
+            baseSelectOptionsImpl.mimeType_
+        }
+        set(value) {
+            baseSelectOptionsImpl.mimeType_ = value
+        }
+    }
+
+    /**
+     * Maximum number of media files that can be selected. The maximum value is **500**, and the default value is
+     * **50**.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop maxSelectNumber: ?Int32 {
+        get() {
+            baseSelectOptionsImpl.maxSelectNumber_
+        }
+        set(value) {
+            baseSelectOptionsImpl.maxSelectNumber_ = value
+        }
+    }
+
+    /**
+     * Whether the image is searchable. **true** if searchable, **false** otherwise.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isSearchSupported: ?Bool {
+        get() {
+            baseSelectOptionsImpl.isSearchSupported_
+        }
+        set(value) {
+            baseSelectOptionsImpl.isSearchSupported_ = value
+        }
+    }
+
+    /**
+     * Whether photo taking is supported. **true** if supported, **false** otherwise.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isPhotoTakingSupported: ?Bool {
+        get() {
+            baseSelectOptionsImpl.isPhotoTakingSupported_
+        }
+        set(value) {
+            baseSelectOptionsImpl.isPhotoTakingSupported_ = value
+        }
+    }
+
+    /**
+     * Image recommendation parameters.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop recommendationOptions: ?RecommendationOptions {
+        get() {
+            baseSelectOptionsImpl.recommendationOptions_
+        }
+        set(value) {
+            baseSelectOptionsImpl.recommendationOptions_ = value
+        }
+    }
+
+    /**
+     * URI of the preselected image.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop preselectedUris: ?Array<String> {
+        get() {
+            baseSelectOptionsImpl.preselectedUris_
+        }
+        set(value) {
+            baseSelectOptionsImpl.preselectedUris_ = value
+        }
+    }
+
+    /**
+     * Whether to enable full image preview if a single image is selected. **true** to enable, **false** otherwise. The
+     * default value is **true**.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isPreviewForSingleSelectionSupported: ?Bool {
+        get() {
+            baseSelectOptionsImpl.isPreviewForSingleSelectionSupported_
+        }
+        set(value) {
+            baseSelectOptionsImpl.isPreviewForSingleSelectionSupported_ = value
+        }
+    }
+}
+
+class PhotoSelectOptionsImpl {
+    var isEditSupported_: ?Bool = None
+    var isOriginalSupported_: ?Bool = None
+    var subWindowName_: ?String = None
+
+    init(isEditSupported: ?Bool, isOriginalSupported: ?Bool, subWindowName: ?String) {
+        this.isEditSupported_ = isEditSupported
+        this.isOriginalSupported_ = isOriginalSupported
+        this.subWindowName_ = subWindowName
+    }
+}
+
+/**
+ * Defines additional options for selecting media assets from Gallery. It inherits from **BaseSelectOptions**. It is
+ * used to start the picker of the corresponding user ID space.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public class PhotoSelectOptions <: BaseSelectOptions {
+    private let photoSelectOptionsImpl: PhotoSelectOptionsImpl
+
+    /**
+     * Whether the image can be edited. **true** if editable, **false** otherwise.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isEditSupported: ?Bool {
+        get() {
+            photoSelectOptionsImpl.isEditSupported_
+        }
+        set(value) {
+            photoSelectOptionsImpl.isEditSupported_ = value
+        }
+    }
+
+    /**
+     * Whether to display the button for selecting the original image. **true** to display, **false** otherwise. The
+     * default value is **false**.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isOriginalSupported: ?Bool {
+        get() {
+            photoSelectOptionsImpl.isOriginalSupported_
+        }
+        set(value) {
+            photoSelectOptionsImpl.isOriginalSupported_ = value
+        }
+    }
+
+    /**
+     * Name of the child window.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop subWindowName: ?String {
+        get() {
+            photoSelectOptionsImpl.subWindowName_
+        }
+        set(value) {
+            photoSelectOptionsImpl.subWindowName_ = value
+        }
+    }
+
+    /**
+     * PhotoSelectOptions constructor.
+     *
+     * @param { ?PhotoViewMimeTypes } [mimeType] - Available media file types. **IMAGE_VIDEO_TYPE** is used by default.
+     * @param { ?Int32 } [maxSelectNumber] - Maximum number of media files that can be selected. The maximum value is
+     *     **500**, and the default value is **50**.
+     * @param { ?Bool } [isSearchSupported] - Whether the image is searchable.
+     * @param { ?Bool } [isPhotoTakingSupported] - Whether photo taking is supported.
+     * @param { ?RecommendationOptions } [recommendationOptions] - Image recommendation parameters.
+     * @param { ?Array<String> } [preselectedUris] - URI of the preselected image.
+     * @param { ?Bool } [isPreviewForSingleSelectionSupported] - Whether to enable full image preview if a single image
+     *     is selected.
+     * @param { ?Bool } [isEditSupported] - Whether the image can be edited.
+     * @param { ?Bool } [isOriginalSupported] - Whether to display the button for selecting the original image.
+     * @param { ?String } [subWindowName] - Name of the child window.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public init(
+        mimeType!: ?PhotoViewMimeTypes = None,
+        maxSelectNumber!: ?Int32 = None,
+        isSearchSupported!: ?Bool = None,
+        isPhotoTakingSupported!: ?Bool = None,
+        recommendationOptions!: ?RecommendationOptions = None,
+        preselectedUris!: ?Array<String> = None,
+        isPreviewForSingleSelectionSupported!: ?Bool = None,
+        isEditSupported!: ?Bool = None,
+        isOriginalSupported!: ?Bool = None,
+        subWindowName!: ?String = None
+    ) {
+        super(mimeType, maxSelectNumber, isSearchSupported, isPhotoTakingSupported,
+            recommendationOptions, preselectedUris, isPreviewForSingleSelectionSupported)
+        photoSelectOptionsImpl = PhotoSelectOptionsImpl(isEditSupported, isOriginalSupported, subWindowName)
+    }
+}
+
+class PhotoSelectResultImpl {
+    var photoUris_: Array<String>
+    var isOriginalPhoto_: Bool
+
+    init(photoUris: Array<String>, isOriginalPhoto: Bool) {
+        this.photoUris_ = photoUris
+        this.isOriginalPhoto_ = isOriginalPhoto
+    }
+}
+
+/**
+ * Defines information about the images or videos selected.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+]
+public class PhotoSelectResult {
+    private let photoSelectResultImpl: PhotoSelectResultImpl
+
+    /**
+     * URIs of the media files selected.
+     *
+     * This URI array can be used only by calling the **photoAccessHelper.getAssets** API through temporary
+     * authorization. For details, see Using a Media File URI.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop photoUris: Array<String> {
+        get() {
+            photoSelectResultImpl.photoUris_
+        }
+        set(value) {
+            photoSelectResultImpl.photoUris_ = value
+        }
+    }
+
+    /**
+     * Whether the selected media file is the original image. **true** if yes, **false** otherwise. The default value is
+     * **false**.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.FileManagement.PhotoAccessHelper.Core"
+    ]
+    public mut prop isOriginalPhoto: Bool {
+        get() {
+            photoSelectResultImpl.isOriginalPhoto_
+        }
+        set(value) {
+            photoSelectResultImpl.isOriginalPhoto_ = value
+        }
+    }
+
+    init(photoUris: Array<String>, isOriginalPhoto: Bool) {
+        photoSelectResultImpl = PhotoSelectResultImpl(photoUris, isOriginalPhoto)
+    }
+}
+
