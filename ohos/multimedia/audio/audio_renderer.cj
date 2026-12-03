@@ -1,0 +1,1234 @@
+/*
+ * Copyright (c) 2026 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// The Cangjie API is in Beta. For details on its capabilities and limitations, please refer to the README file.
+
+package ohos.multimedia.audio
+
+import std.collection.{ArrayList, HashMap}
+import std.sync.Mutex
+import ohos.labels.APILevel
+import ohos.business_exception.{BusinessException, AsyncCallback}
+import ohos.callback_invoke.{Callback1Argument, Callback1ArgumentWithReturn, CallbackObject}
+import ohos.ffi.*
+
+enum AudioRendererCallbackType {
+    AR_AUDIO_INTERRUPT | AR_MARK_REACH | AR_PERIOD_REACH | AR_STATE_CHANGE | AR_OUTPUT_DEVICE_CHANGE |
+        AR_OUTPUT_DEVICE_CHANGE_WITH_INFO | AR_WRITE_DATA
+
+    func getValue(): Int32 {
+        match (this) {
+            case AR_AUDIO_INTERRUPT => 0
+            case AR_MARK_REACH => 1
+            case AR_PERIOD_REACH => 2
+            case AR_STATE_CHANGE => 3
+            case AR_OUTPUT_DEVICE_CHANGE => 4
+            case AR_OUTPUT_DEVICE_CHANGE_WITH_INFO => 5
+            case AR_WRITE_DATA => 6
+        }
+    }
+}
+
+/**
+ * This interface provides APIs for audio rendering.
+ *
+ * Before calling any API in AudioRenderer, you must use
+ * createAudioRenderer
+ * to create an AudioRenderer instance.
+ *
+ * > **NOTE**
+ * >
+ * > - The initial APIs of this interface are supported since API version 8.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.Multimedia.Audio.Renderer"
+]
+public class AudioRenderer {
+    private let audioRendererImpl: AudioRendererImpl
+
+    init(instanceId: Int64) {
+        audioRendererImpl = AudioRendererImpl(instanceId)
+    }
+
+    func getID(): Int64 {
+        audioRendererImpl.getId()
+    }
+
+    /**
+     * Audio renderer state.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public prop state: AudioState {
+        get() {
+            if (audioRendererImpl.isReleased) {
+                return AudioState.StateReleased
+            }
+            var errorCode = SUCCESS_CODE
+            let state: Int32
+            unsafe { state = FfiMMAARGetState(getID(), inout errorCode) }
+            // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
+            AudioState.parse(state)
+        }
+    }
+
+    /**
+     * Obtains the information about this audio renderer. This API returns the result synchronously.
+     *
+     * @returns { AudioRendererInfo } Audio renderer information.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getRendererInfoSync(): AudioRendererInfo {
+        var errorCode = SUCCESS_CODE
+        let info: CAudioRendererInfo
+        unsafe { info = FfiMMAARGetRendererInfo(getID(), inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] getRendererInfoSync:")
+        AudioRendererInfo(info)
+    }
+
+    /**
+     * Obtains the stream information of this audio renderer. This API returns the result synchronously.
+     *
+     * @returns { AudioStreamInfo } Stream information.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getStreamInfoSync(): AudioStreamInfo {
+        var errorCode = SUCCESS_CODE
+        let info: CAudioStreamInfo
+        unsafe { info = FfiMMAARGetStreamInfo(getID(), inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] getStreamInfoSync:")
+        AudioStreamInfo(info)
+    }
+
+    /**
+     * Obtains the stream ID of this audio renderer. This API returns the result synchronously.
+     *
+     * @returns { UInt32 } Stream ID.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getAudioStreamIdSync(): UInt32 {
+        var errorCode = SUCCESS_CODE
+        let streamId: UInt32
+        unsafe { streamId = FfiMMAARGetStreamId(getID(), inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] getAudioStreamIdSync:")
+        streamId
+    }
+
+    /**
+     * Obtains the audio effect mode in use. This API uses an asynchronous callback to return the result.
+     *
+     * @param { AsyncCallback<AudioEffectMode> } callback - Callback used to return the result. If the operation is
+     *     successful, **err** is **undefined** and **data** is the audio effect mode obtained; otherwise, **err** is an
+     *     error object.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getAudioEffectMode(callback: AsyncCallback<AudioEffectMode>): Unit {
+        var errorCode = SUCCESS_CODE
+        let mode: Int32
+        unsafe { mode = FfiMMAARGetAudioEffectMode(getID(), inout errorCode) }
+        let code = errorCode
+        spawn {
+            if (code == SUCCESS_CODE) {
+                callback(None, Some(AudioEffectMode.parse(mode)))
+            } else {
+                callback(Some(BusinessException(code, getErrorMsg(code))), None)
+            }
+        }
+    }
+
+    /**
+     * Sets an audio effect mode. This API uses an asynchronous callback to return the result.
+     *
+     * @param { AudioEffectMode } mode - Audio effect mode to set.
+     * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
+    ]
+    public func setAudioEffectMode(mode: AudioEffectMode, callback: AsyncCallback<Unit>): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARSetAudioEffectMode(getID(), mode.getValue(), inout errorCode) }
+        replyCallback(errorCode, callback)
+    }
+
+    /**
+     * Starts this audio renderer. This API uses an asynchronous callback to return the result.
+     *
+     * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
+     *     **err** is **undefined**; otherwise, **err** is an error object. If the operation fails, an error object with
+     *     one of the following error codes is returned:<br>Error code 6800301: indicates abnormal status, focus
+     *     preemption failure, and abnormal system processing. For details, see system logs.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func start(callback: AsyncCallback<Unit>): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARStartWithError(getID(), inout errorCode) }
+        replyCallback(errorCode, callback)
+    }
+
+    /**
+     * Obtains the timestamp and position information of an output audio stream. It adapts to the speed adjustment
+     * interface. This API returns the result synchronously.
+     *
+     * This information is commonly used for audio and video synchronization.
+     *
+     * Note that when the actual playback position (**framePosition**) is 0, the timestamp remains fixed until the
+     * stream begins to play. The playback position is also reset when **Flush** is called.
+     *
+     * Additionally, changes in the audio stream route, such as switching devices or output types, will reset the
+     * playback position, whereas the timestamp keeps increasing. You are advised to call this API to obtain the
+     * corresponding value only when the actual playback position and timestamp are stable. This API adapts to the
+     * speed adjustment interface. For example, if the playback speed is set to 2x, the rate at which the playback
+     * position increases is also twice the normal speed.
+     *
+     * @returns { AudioTimestampInfo } Information about the audio stream timestamp and the current data frame position.
+     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
+    ]
+    public func getAudioTimestampInfoSync(): AudioTimestampInfo {
+        var errorCode = SUCCESS_CODE
+        let timestamp: Int64
+        unsafe { timestamp = FfiMMAARGetAudioTime(getID(), inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] getAudioTimestampInfoSync:")
+        AudioTimestampInfo(0, timestamp)
+    }
+
+    /**
+     * Drains the playback buffer. This API uses an asynchronous callback to return the result.
+     *
+     * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func drain(callback: AsyncCallback<Unit>): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARDrain(getID(), inout errorCode) }
+        replyCallback(errorCode, callback)
+    }
+
+    /**
+     * Flushes the buffer. This API is available when AudioState is
+     * **STATE_RUNNING**, **STATE_PAUSED**, or **STATE_STOPPED**. This API uses an asynchronous callback to return the
+     * result.
+     *
+     * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
+    ]
+    public func flush(callback: AsyncCallback<Unit>): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARFlushWithBufferSync(getID(), inout errorCode) }
+        replyCallback(errorCode, callback)
+    }
+
+    /**
+     * Pauses this audio renderer. This API uses an asynchronous callback to return the result.
+     *
+     * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func pause(callback: AsyncCallback<Unit>): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARPause(getID(), inout errorCode) }
+        replyCallback(errorCode, callback)
+    }
+
+    /**
+     * Stops this audio renderer. This API uses an asynchronous callback to return the result.
+     *
+     * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func stop(callback: AsyncCallback<Unit>): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARStopWithError(getID(), inout errorCode) }
+        replyCallback(errorCode, callback)
+    }
+
+    /**
+     * Releases the renderer. This API uses an asynchronous callback to return the result.
+     *
+     * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func release(callback: AsyncCallback<Unit>): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARReleaseWithError(getID(), inout errorCode) }
+        if (errorCode == SUCCESS_CODE) {
+            audioRendererImpl.isReleased = true
+            releaseFFIData(getID())
+        }
+        replyCallback(errorCode, callback)
+    }
+
+    /**
+     * Obtains a reasonable minimum buffer size in bytes for rendering. This API returns the result synchronously.
+     *
+     * @returns { UInt32 } Buffer size, in bytes.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getBufferSizeSync(): UInt32 {
+        var errorCode = SUCCESS_CODE
+        let bufferSize: UInt32
+        unsafe { bufferSize = FfiMMAARGetBufferSize(getID(), inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] getBufferSizeSync:")
+        bufferSize
+    }
+
+    /**
+     * Sets the playback speed.
+     *
+     * @param { Float64 } speed - Playback rate, which ranges from 0.25 to 4.0.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
+    ]
+    public func setSpeed(speed: Float64): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARSetSpeed(getID(), speed, inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] setSpeed:")
+    }
+
+    /**
+     * Obtains the playback speed.
+     *
+     * @returns { Float64 } Playback rate, which ranges from 0.25 to 4.0.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getSpeed(): Float64 {
+        var errorCode = SUCCESS_CODE
+        let speed: Float64
+        unsafe { speed = FfiMMAARGetSpeed(getID(), inout errorCode) }
+        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
+        speed
+    }
+
+    /**
+     * Sets the audio interruption mode for the application. This API returns the result synchronously.
+     *
+     * @param { InterruptMode } mode - Audio interruption mode.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Interrupt",
+        throwexception: true
+    ]
+    public func setInterruptModeSync(mode: InterruptMode): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARSetInterruptMode(getID(), mode.getValue(), inout errorCode) }
+        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
+    }
+
+    /**
+     * Sets the volume for the audio stream. This API uses an asynchronous callback to return the result.
+     *
+     * @param { Float64 } volume - Volume to set, which is in the range [0.0, 1.0].
+     * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func setVolume(volume: Float64, callback: AsyncCallback<Unit>): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARSetVolume(getID(), volume, inout errorCode) }
+        replyCallback(errorCode, callback)
+    }
+
+    /**
+     * Obtains the volume of the audio stream. This API returns the result synchronously.
+     *
+     * @returns { Float64 } Volume, in the range [0.0, 1.0].
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getVolume(): Float64 {
+        var errorCode = SUCCESS_CODE
+        let volume: Float64
+        unsafe { volume = FfiMMAARGetVolume(getID(), inout errorCode) }
+        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
+        volume
+    }
+
+    /**
+     * Sets a volume ramp. This API returns the result synchronously.
+     *
+     * @param { Float64 } volume - Target volume, within the range [0.0, 1.0].
+     * @param { Int32 } duration - Time range during which the ramp applies, in ms.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
+    ]
+    public func setVolumeWithRamp(volume: Float64, duration: Int32): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARSetVolumeWithRamp(getID(), volume, duration, inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] setVolumeWithRamp:")
+    }
+
+    /**
+     * Obtains the minimum volume of the audio stream. This API returns the result synchronously.
+     *
+     * @returns { Float64 } Minimum volume of the audio stream, which ranges from 0.0 to 1.0.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getMinStreamVolumeSync(): Float64 {
+        var errorCode = SUCCESS_CODE
+        let volume: Float64
+        unsafe { volume = FfiMMAARGetMinStreamVolume(getID(), inout errorCode) }
+        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
+        volume
+    }
+
+    /**
+     * Obtains the maximum volume of the audio stream. This API returns the result synchronously.
+     *
+     * @returns { Float64 } Maximum volume of the audio stream, which ranges from 0.0 to 1.0.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getMaxStreamVolumeSync(): Float64 {
+        var errorCode = SUCCESS_CODE
+        let volume: Float64
+        unsafe { volume = FfiMMAARGetMaxStreamVolume(getID(), inout errorCode) }
+        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
+        volume
+    }
+
+    /**
+     * Obtains the number of underflow audio frames in the audio stream that is being played. This API returns the
+     * result synchronously.
+     *
+     * @returns { UInt32 } Number of underflow audio frames.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getUnderflowCountSync(): UInt32 {
+        var errorCode = SUCCESS_CODE
+        let count: UInt32
+        unsafe { count = FfiMMAARGetUnderflowCount(getID(), inout errorCode) }
+        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
+        count
+    }
+
+    /**
+     * Obtains the output device information of the audio stream. This API returns the result synchronously.
+     *
+     * @returns { AudioDeviceDescriptors } Output device information.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Device"
+    ]
+    public func getCurrentOutputDevicesSync(): AudioDeviceDescriptors {
+        var errorCode = SUCCESS_CODE
+        let cDevices: CArrDeviceDescriptor
+        unsafe { cDevices = FfiMMAARGetCurrentOutputDevices(getID(), inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] getCurrentOutputDevicesSync:")
+        let devices = cDevices.toAudioDeviceDescriptors()
+        freeCArrDeviceDescriptor(cDevices)
+        devices
+    }
+
+    /**
+     * Sets the audio channel blending mode. This API returns the result synchronously.
+     *
+     * @param { ChannelBlendMode } mode - Audio channel blending mode.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
+    ]
+    public func setChannelBlendMode(mode: ChannelBlendMode): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARSetChannelBlendMode(getID(), mode.getValue(), inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] setChannelBlendMode:")
+    }
+
+    /**
+     * Sets the silent mode in concurrent playback for the audio stream.
+     *
+     * If the silent mode in concurrent playback is enabled, the system mutes the audio stream and does not interrupt
+     * other audio streams. If the silent mode in concurrent playback is disabled, the audio stream can gain focus based
+     * on the system focus strategy.
+     *
+     * @param { Bool } on - Whether to enable or disable the silent mode in concurrent playback for the audio stream.
+     *     **true** to enable, **false** otherwise.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func setSilentModeAndMixWithOthers(on: Bool): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARSetSilentModeAndMixWithOthers(getID(), on, inout errorCode) }
+        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
+    }
+
+    /**
+     * Obtains the silent mode in concurrent playback for the audio stream.
+     *
+     * @returns { Bool } Enabled status of the silent mode in concurrent playback. **true** if enabled, **false**
+     *     otherwise.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func getSilentModeAndMixWithOthers(): Bool {
+        var errorCode = SUCCESS_CODE
+        let on: Bool
+        unsafe { on = FfiMMAARGetSilentModeAndMixWithOthers(getID(), inout errorCode) }
+        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
+        on
+    }
+
+    /**
+     * Temporarily changes the current audio device. This API uses an asynchronous callback to return the result.
+     * This function applies on audiorenderers whose StreamUsage are
+     * STREAM_USAGE_VOICE_COMMUNICATION/STREAM_USAGE_VIDEO_COMMUNICATION/STREAM_USAGE_VOICE_MESSAGE.
+     * Setting the device will only takes effect if no other accessory such as headphones are in use
+     *
+     * @param { DeviceType } deviceType - the available deviceTypes are
+     *                                    EARPIECE: Built-in earpiece
+     *                                    SPEAKER: Built-in speaker
+     *                                    DEFAULT: System default output device
+     * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
+    ]
+    public func setDefaultOutputDevice(deviceType: DeviceType, callback: AsyncCallback<Unit>): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAARSetDefaultOutputDevice(getID(), deviceType.getValue(), inout errorCode) }
+        replyCallback(errorCode, callback)
+    }
+
+    /**
+     * Listens for audio interrupt events. This method uses a callback to get interrupt events. The interrupt event is
+     * triggered when audio playback is interrupted.
+     *
+     * @param { Callback1Argument<InterruptEvent> } callback - Callback used to listen for interrupt callback.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Interrupt",
+        throwexception: true
+    ]
+    public func onAudioInterrupt(callback: Callback1Argument<InterruptEvent>): Unit {
+        commonSubscribe<CInterruptEvent, InterruptEvent>(AudioRendererCallbackType.AR_AUDIO_INTERRUPT, callback, false,
+            INVALID_FRAME, {info: CInterruptEvent => info.toInterruptEvent()})
+    }
+
+    /**
+     * Unsubscribes audio interrupt events.
+     *
+     * @param { Callback1Argument<InterruptEvent> } [callback] - Callback used to listen for interrupt callback.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Interrupt",
+        throwexception: true
+    ]
+    public func offAudioInterrupt(callback!: ?Callback1Argument<InterruptEvent> = None): Unit {
+        off(AudioRendererCallbackType.AR_AUDIO_INTERRUPT, callback)
+    }
+
+    /**
+     * Subscribes to mark reached events. When the number of frames rendered reaches the value of the frame parameter,
+     * the callback is invoked.
+     *
+     * @param { Int64 } frame - Number of frames to trigger the event. The value must be greater than 0.
+     * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func onMarkReach(frame: Int64, callback: Callback1Argument<Int64>): Unit {
+        commonSubscribe<Int64, Int64>(AudioRendererCallbackType.AR_MARK_REACH, callback, true, frame, {value: Int64 =>
+            value})
+    }
+
+    /**
+     * Unsubscribes from mark reached events.
+     *
+     * @param { Callback1Argument<Int64> } [callback] - Callback invoked when the event is triggered.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func offMarkReach(callback!: ?Callback1Argument<Int64> = None): Unit {
+        off(AudioRendererCallbackType.AR_MARK_REACH, callback)
+    }
+
+    /**
+     * Subscribes to period reached events. When the period of frame rendering reaches the value of frame parameter,
+     * the callback is invoked.
+     *
+     * @param { Int64 } frame - Period during which frame rendering is listened. The value must be greater than 0.
+     * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func onPeriodReach(frame: Int64, callback: Callback1Argument<Int64>): Unit {
+        commonSubscribe<Int64, Int64>(AudioRendererCallbackType.AR_PERIOD_REACH, callback, true, frame, {value: Int64 =>
+            value})
+    }
+
+    /**
+     * Unsubscribes from period reached events.
+     *
+     * @param { Callback1Argument<Int64> } [callback] - Callback invoked when the event is triggered.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func offPeriodReach(callback!: ?Callback1Argument<Int64> = None): Unit {
+        off(AudioRendererCallbackType.AR_PERIOD_REACH, callback)
+    }
+
+    /**
+     * Subscribes audio renderer state change event callback.
+     *
+     * @param { Callback1Argument<AudioState> } callback - Callback invoked when state change.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public func onStateChange(callback: Callback1Argument<AudioState>): Unit {
+        commonSubscribe<Int32, AudioState>(AudioRendererCallbackType.AR_STATE_CHANGE, callback, false, INVALID_FRAME,
+            {state: Int32 => AudioState.parse(state)})
+    }
+
+    /**
+     * Unsubscribes audio state change event callback.
+     *
+     * @param { Callback1Argument<AudioState> } [callback] - Callback invoked when state change.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
+    ]
+    public func offStateChange(callback!: ?Callback1Argument<AudioState> = None): Unit {
+        off(AudioRendererCallbackType.AR_STATE_CHANGE, callback)
+    }
+
+    /**
+     * Subscribes output device change event callback.
+     * The event is triggered when output device change for this stream.
+     *
+     * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to listen device change event.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Device",
+        throwexception: true
+    ]
+    public func onOutputDeviceChange(callback: Callback1Argument<AudioDeviceDescriptors>): Unit {
+        commonSubscribe<CArrDeviceDescriptor, AudioDeviceDescriptors>(AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE,
+            callback, false, INVALID_FRAME,
+            {devices: CArrDeviceDescriptor => devices.toAudioDeviceDescriptors()})
+    }
+
+    /**
+     * Subscribes output device change event callback.
+     * The event is triggered when output device change for this stream.
+     *
+     * @param { Callback1Argument<AudioStreamDeviceChangeInfo> } callback - Callback used to listen device change event.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Device",
+        throwexception: true
+    ]
+    public func onOutputDeviceChangeWithInfo(callback: Callback1Argument<AudioStreamDeviceChangeInfo>): Unit {
+        commonSubscribe<CAudioStreamDeviceChangeInfo, AudioStreamDeviceChangeInfo>(
+            AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE_WITH_INFO, callback, false, INVALID_FRAME,
+            {info: CAudioStreamDeviceChangeInfo => AudioStreamDeviceChangeInfo(info)})
+    }
+
+    /**
+     * Unsubscribes output device change event callback.
+     *
+     * @param { Callback1Argument<AudioDeviceDescriptors> } [callback] - Callback used in subscribe.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Device",
+        throwexception: true
+    ]
+    public func offOutputDeviceChange(callback!: ?Callback1Argument<AudioDeviceDescriptors> = None): Unit {
+        off(AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE, callback)
+    }
+
+    /**
+     * Unsubscribes output device change event callback.
+     *
+     * @param { Callback1Argument<AudioStreamDeviceChangeInfo> } [callback] - Callback used in subscribe.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Device",
+        throwexception: true
+    ]
+    public func offOutputDeviceChangeWithInfo(callback!: ?Callback1Argument<AudioStreamDeviceChangeInfo> = None): Unit {
+        off(AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE_WITH_INFO, callback)
+    }
+
+    /**
+     * Subscribes to the audio data write event. The event is triggered when the audio buffer is available for writing
+     * more data.
+     *
+     * @param { AudioRendererWriteDataCallback } callback - Audio renderer write data callback.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
+    ]
+    public func onWriteData(callback: AudioRendererWriteDataCallback): Unit {
+        let key = AudioRendererCallbackType.AR_WRITE_DATA.getValue()
+        synchronized(audioRendererImpl.writeRegistrationMutex) {
+            if (audioRendererImpl.addWriteDataListenerIfRegistered(key, callback)) {
+                return
+            }
+            registerWriteData(writeDataCallbackId())
+            let callbacks = ArrayList<CallbackObject>()
+            callbacks.add(callback)
+            synchronized(audioRendererImpl.listMutex) {
+                audioRendererImpl.callbackMap[key] = callbacks
+            }
+        }
+    }
+
+    /**
+     * Unsubscribes from the audio data write event.
+     *
+     * @param { AudioRendererWriteDataCallback } [callback] - Audio renderer write data callback.
+     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
+    ]
+    public func offWriteData(callback!: ?AudioRendererWriteDataCallback = None): Unit {
+        off(AudioRendererCallbackType.AR_WRITE_DATA, callback)
+    }
+
+    private func off<T>(callbackType: AudioRendererCallbackType, callback: ?T): Unit where T <: CallbackObject {
+        let key = callbackType.getValue()
+        synchronized(audioRendererImpl.listMutex) {
+            if (!audioRendererImpl.callbackMap.contains(key)) {
+                return
+            }
+            if (let Some(v) <- callback) {
+                let idx = indexOfCallback(audioRendererImpl.callbackMap[key], v)
+                if (idx >= 0) {
+                    audioRendererImpl.callbackMap[key].remove(at: idx)
+                }
+            } else {
+                audioRendererImpl.callbackMap[key].clear()
+            }
+        }
+    }
+
+    private func register(callbackType: AudioRendererCallbackType, callbackId: Int64): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAAROn(getID(), callbackType.getValue(), callbackId, inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] subscribe:")
+    }
+
+    private func registerWriteData(callbackId: Int64): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAAROnWriteData(getID(), callbackId, inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] subscribe:")
+    }
+
+    private func registerWithFrame(callbackType: AudioRendererCallbackType, frame: Int64, callbackId: Int64): Unit {
+        var errorCode = SUCCESS_CODE
+        unsafe { FfiMMAAROnWithFrame(getID(), callbackType.getValue(), callbackId, frame, inout errorCode) }
+        checkRet(errorCode, "[AudioRenderer] subscribe:")
+    }
+
+    private func commonSubscribe<CT, T>(callbackType: AudioRendererCallbackType, callback: CallbackObject,
+        hasFrame: Bool, frame: Int64, ctor: (CT) -> T): Unit where CT <: CType {
+        let key = callbackType.getValue()
+        if (let Some(needRegister) <- audioRendererImpl.prepareSubscription(key, callback)) {
+            if (needRegister) {
+                audioRendererImpl.registerSubscription(key) { =>
+                    if (hasFrame) {
+                        registerWithFrame(callbackType, frame, argWrapper<CT, T>(callbackType, ctor))
+                    } else {
+                        register(callbackType, argWrapper<CT, T>(callbackType, ctor))
+                    }
+                }
+            }
+            synchronized(audioRendererImpl.listMutex) {
+                audioRendererImpl.callbackMap[key].add(callback)
+            }
+        }
+    }
+
+    private func argWrapper<CT, T>(callbackType: AudioRendererCallbackType, ctor: (CT) -> T): Int64
+        where CT <: CType {
+        let wrapper: (CT) -> Unit = {ctype: CT =>
+            let value = ctor(ctype)
+            dispatch<T>(callbackType, value)
+        }
+        let param = Callback1Param<CT, Unit>(wrapper)
+        param.getID()
+    }
+
+    private func writeDataCallbackId(): Int64 {
+        let key = AudioRendererCallbackType.AR_WRITE_DATA.getValue()
+        let wrapper: (CArrUI8) -> Int32 = {buffer: CArrUI8 =>
+            let callbacks = synchronized(audioRendererImpl.listMutex) {
+                (audioRendererImpl.callbackMap.get(key) ?? ArrayList<CallbackObject>()).toArray()
+            }
+            let invalid = AudioDataCallbackResult.Invalid.getValue()
+            if (callbacks.size == 0) {
+                return invalid
+            }
+            let value = unsafe { cArr2cjArr<UInt8, Byte>(buffer.size, buffer.head, {i => i}) }
+            let result = audioRendererImpl.invokeWriteDataCallbacks(callbacks, value, invalid)
+            if (result != invalid) {
+                audioRendererImpl.copyWriteData(buffer, value)
+            }
+            result
+        }
+        Callback1Param<CArrUI8, Int32>(wrapper).getID()
+    }
+
+    private func dispatch<T>(callbackType: AudioRendererCallbackType, value: T): Unit {
+        let callbacks = synchronized(audioRendererImpl.listMutex) {
+            if (audioRendererImpl.callbackMap.contains(callbackType.getValue())) {
+                audioRendererImpl.callbackMap[callbackType.getValue()].toArray()
+            } else {
+                ArrayList<CallbackObject>().toArray()
+            }
+        }
+        for (caller in callbacks) {
+            if (let Some(cb) <- (caller as Callback1Argument<T>)) {
+                cb.invoke(None, value)
+            }
+        }
+    }
+
+    private func replyCallback(errorCode: Int32, callback: AsyncCallback<Unit>): Unit {
+        let code = errorCode
+        spawn {
+            if (code == SUCCESS_CODE) {
+                callback(None, Some(()))
+            } else {
+                callback(Some(BusinessException(code, getErrorMsg(code))), None)
+            }
+        }
+    }
+}
+
+class AudioRendererImpl <: RemoteDataLite {
+    let callbackMap = HashMap<Int32, ArrayList<CallbackObject>>()
+    let registeredMap = HashMap<Int32, Bool>()
+    let listMutex = Mutex()
+    let writeRegistrationMutex = Mutex()
+    var isReleased: Bool = false
+
+    func prepareSubscription(key: Int32, callback: CallbackObject): ?Bool {
+        synchronized(listMutex) {
+            if (let Some(callbacks) <- callbackMap.get(key)) {
+                if (indexOfCallback(callbacks, callback) >= 0) {
+                    return None
+                }
+            } else {
+                callbackMap[key] = ArrayList<CallbackObject>()
+            }
+            if (registeredMap.get(key) ?? false) {
+                return Some(false)
+            }
+            registeredMap[key] = true
+            Some(true)
+        }
+    }
+
+    func registerSubscription(key: Int32, registerCallback: () -> Unit): Unit {
+        try {
+            registerCallback()
+        } catch (e: BusinessException) {
+            // Roll back the registration flag so a later subscribe can retry.
+            synchronized(listMutex) {
+                registeredMap.remove(key)
+            }
+            throw e
+        }
+    }
+
+    func addWriteDataListenerIfRegistered(key: Int32, callback: AudioRendererWriteDataCallback): Bool {
+        synchronized(listMutex) {
+            let callbacks = callbackMap.get(key) ?? return false
+            if (indexOfCallback(callbacks, callback) < 0) {
+                callbacks.add(callback)
+            }
+            true
+        }
+    }
+
+    func invokeWriteDataCallbacks(callbacks: Array<CallbackObject>, value: ArrayBuffer, invalid: Int32): Int32 {
+        var result = invalid
+        for (caller in callbacks) {
+            if (let Some(cb) <- (caller as AudioRendererWriteDataCallback)) {
+                result = match (cb.invoke(None, value)) {
+                    case Some(res) => res.getValue()
+                    case None => AudioDataCallbackResult.Valid.getValue()
+                }
+            }
+        }
+        result
+    }
+
+    func copyWriteData(buffer: CArrUI8, value: ArrayBuffer): Unit {
+        unsafe {
+            var i = 0
+            while (i < value.size && i < buffer.size) {
+                buffer.head.write(i, value[i])
+                i += 1
+            }
+        }
+    }
+
+    init(instanceId: Int64) {
+        super(instanceId)
+    }
+
+    ~init() {
+        releaseFFIData(myDataId)
+    }
+
+    func getId(): Int64 {
+        getID()
+    }
+}
+
+
+/**
+ * Describes audio renderer information.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.Multimedia.Audio.Core"
+]
+public class AudioRendererInfo {
+    private let audioRendererInfoImpl: AudioRendererInfoImpl
+
+    /**
+     * Describes audio renderer information.
+     *
+     * @param { StreamUsage } usage - Audio stream usage.
+     * @param { Int32 } rendererFlags - Flags that control the renderer behavior. Set this parameter to **0**.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Core"
+    ]
+    public init(usage: StreamUsage, rendererFlags: Int32) {
+        audioRendererInfoImpl = AudioRendererInfoImpl(usage, rendererFlags)
+    }
+
+    init(cInfo: CAudioRendererInfo) {
+        audioRendererInfoImpl = AudioRendererInfoImpl(cInfo)
+    }
+
+    func toCAudioRendererInfo(): CAudioRendererInfo {
+        CAudioRendererInfo(audioRendererInfoImpl._usage.getValue(), audioRendererInfoImpl._rendererFlags)
+    }
+
+    /**
+     * Audio stream usage.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Core"
+    ]
+    public mut prop usage: StreamUsage {
+        get() {
+            audioRendererInfoImpl._usage
+        }
+        set(v) {
+            audioRendererInfoImpl._usage = v
+        }
+    }
+
+    /**
+     * Flags that control the renderer behavior.
+     *
+     * Set this parameter to **0**.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Core"
+    ]
+    public mut prop rendererFlags: Int32 {
+        get() {
+            audioRendererInfoImpl._rendererFlags
+        }
+        set(v) {
+            audioRendererInfoImpl._rendererFlags = v
+        }
+    }
+}
+
+class AudioRendererInfoImpl {
+    var _usage: StreamUsage
+    var _rendererFlags: Int32
+
+    init(usage: StreamUsage, rendererFlags: Int32) {
+        _usage = usage
+        _rendererFlags = rendererFlags
+    }
+
+    init(cInfo: CAudioRendererInfo) {
+        _usage = StreamUsage.parse(cInfo.usage)
+        _rendererFlags = cInfo.rendererFlags
+    }
+}
+
+
+/**
+ * Describes audio renderer configurations.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.Multimedia.Audio.Renderer"
+]
+public class AudioRendererOptions {
+    private let audioRendererOptionsImpl: AudioRendererOptionsImpl
+
+    /**
+     * Describes audio renderer configurations.
+     *
+     * @param { AudioRendererInfo } rendererInfo - Describes audio renderer information.
+     * @param { AudioStreamInfo } streamInfo - Describes audio stream information.
+     * @param { ?AudioPrivacyType } [privacyType] - Whether the audio stream can be recorded by other applications.
+     *     The default value is **0**.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public init(rendererInfo: AudioRendererInfo, streamInfo: AudioStreamInfo,
+        privacyType!: ?AudioPrivacyType = None) {
+        audioRendererOptionsImpl = AudioRendererOptionsImpl(rendererInfo, streamInfo, privacyType)
+    }
+
+    /**
+     * Describes audio stream information.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public mut prop streamInfo: AudioStreamInfo {
+        get() {
+            audioRendererOptionsImpl._streamInfo
+        }
+        set(v) {
+            audioRendererOptionsImpl._streamInfo = v
+        }
+    }
+
+    /**
+     * Describes audio renderer information.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    ]
+    public mut prop rendererInfo: AudioRendererInfo {
+        get() {
+            audioRendererOptionsImpl._rendererInfo
+        }
+        set(v) {
+            audioRendererOptionsImpl._rendererInfo = v
+        }
+    }
+
+    /**
+     * Whether the audio stream can be recorded by other applications. The default value is **0**.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Audio.PlaybackCapture"
+    ]
+    public mut prop privacyType: AudioPrivacyType {
+        get() {
+            audioRendererOptionsImpl._privacyType
+        }
+        set(v) {
+            audioRendererOptionsImpl._privacyType = v
+        }
+    }
+}
+
+class AudioRendererOptionsImpl {
+    var _streamInfo: AudioStreamInfo
+    var _rendererInfo: AudioRendererInfo
+    var _privacyType: AudioPrivacyType
+
+    init(rendererInfo: AudioRendererInfo, streamInfo: AudioStreamInfo, privacyType: ?AudioPrivacyType) {
+        _rendererInfo = rendererInfo
+        _streamInfo = streamInfo
+        if (let Some(v) <- privacyType) {
+            _privacyType = v
+        } else {
+            _privacyType = AudioPrivacyType.PrivacyTypePublic
+        }
+    }
+}
+
+
+/**
+ * Obtains an AudioRenderer instance. This method uses an asynchronous callback to return the renderer
+ * instance.
+ *
+ * The AudioRenderer instance is used to play streaming audio data.
+ * When using AudioRenderer apis, there are many instructions for application
+ * to achieve better performance and lower power consumption:
+ * In music or audiobook background playback situation, you can have low power
+ * consumption by following this best practices document **Low-Power Rules in Music Playback Scenarios**.
+ * And for navigation situation, you can follow **Low-Power Rules in Navigation and Positioning Scenarios**.
+ *
+ * Application developer should also be careful when app goes to background, please check if your audio playback
+ * is still needed, see **Audio Resources** in best practices document.
+ * And avoiding to send silence audio data continuously to waste system resources, otherwise system will take
+ * control measures when this behavior is detected, see **Audio Playback** in best practices document.
+ *
+ * If you want to use AudioRenderer api to implement a music playback application, there are also many interactive
+ * scenes to consider, see **Developing an Audio Application** in best practices document.
+ *
+ * @param { AudioRendererOptions } options - Renderer configurations.
+ * @param { AsyncCallback<AudioRenderer> } callback - Callback used to return the result. If the operation is
+ *     successful, **err** is **undefined** and **data** is the AudioRenderer instance obtained; otherwise, **err** is
+ *     an error object.
+ */
+@!APILevel[
+    since: "26.1.0",
+    syscap: "SystemCapability.Multimedia.Audio.Renderer"
+]
+public func createAudioRenderer(options: AudioRendererOptions, callback: AsyncCallback<AudioRenderer>): Unit {
+    var errorCode = SUCCESS_CODE
+    let createOption = CAudioRendererOptions(options.rendererInfo.toCAudioRendererInfo(),
+        options.streamInfo.toCAudioStreamInfo(), options.privacyType.getValue())
+    let instanceId: Int64
+    unsafe { instanceId = FfiMMACreateAudioRenderer(createOption, inout errorCode) }
+    let code = errorCode
+    spawn {
+        if (code == SUCCESS_CODE) {
+            callback(None, Some(AudioRenderer(instanceId)))
+        } else {
+            callback(Some(BusinessException(code, getErrorMsg(code))), None)
+        }
+    }
+}

@@ -23,6 +23,7 @@
     "deps": {
       "components": [
         "ability_cangjie_wrapper",
+        "audio_framework",
         "bundlemanager_cangjie_wrapper",
         "cangjie_ark_interop",
         "distributeddatamgr_cangjie_wrapper",
@@ -40,13 +41,15 @@
         "//foundation/multimedia/multimedia_cangjie_wrapper/ohos/multimedia:ohos.multimedia",
         "//foundation/multimedia/multimedia_cangjie_wrapper/ohos/multimedia/image:ohos.multimedia.image",
         "//foundation/multimedia/multimedia_cangjie_wrapper/ohos/multimedia/media:ohos.multimedia.media",
+        "//foundation/multimedia/multimedia_cangjie_wrapper/ohos/multimedia/audio:ohos.multimedia.audio",
         "//foundation/multimedia/multimedia_cangjie_wrapper/ohos/multimedia/camera:ohos.multimedia.camera",
         "//foundation/multimedia/multimedia_cangjie_wrapper/ohos/multimedia/camera_picker:ohos.multimedia.camera_picker",
         "//foundation/multimedia/multimedia_cangjie_wrapper/ohos/file/photo_access_helper:ohos.file.photo_access_helper",
         "//foundation/multimedia/multimedia_cangjie_wrapper/kit/MediaLibraryKit:kit.MediaLibraryKit",
         "//foundation/multimedia/multimedia_cangjie_wrapper/kit/ImageKit:kit.ImageKit",
         "//foundation/multimedia/multimedia_cangjie_wrapper/kit/MediaKit:kit.MediaKit",
-        "//foundation/multimedia/multimedia_cangjie_wrapper/kit/CameraKit:kit.CameraKit"
+        "//foundation/multimedia/multimedia_cangjie_wrapper/kit/CameraKit:kit.CameraKit",
+        "//foundation/multimedia/multimedia_cangjie_wrapper/kit/AudioKit:kit.AudioKit"
       ],
       "inner_kits": [
         {
