@@ -17,10 +17,11 @@
 
 package ohos.file.photo_access_helper
 
-import ohos.ffi.{CArrString, CArrI64, RetDataI64, safeMalloc, CArrUI8}
+import ohos.ffi.{CArrString, CArrI64, RetDataI64, safeMalloc, CArrUI8, toArrayCString}
 import std.collection.HashMap
 import ohos.multimedia.image.CSize
 import ohos.business_exception.BusinessException
+import ohos.device_info.DeviceInfo
 
 foreign {
     // PhotoAccessHelper
@@ -43,6 +44,10 @@ foreign {
 
     func FfiPhotoAccessHelperShowAssetsCreationDialog(id: Int64, srcFileUris: CArrString,
         photoCreationConfigs: CPhotoCreationConfigs, funcId: Int64, cBundleInfo: FfiBundleInfo, errCode: CPointer<Int32>): Unit
+
+    // PhotoViewPicker
+    func FfiPhotoAccessHelperStartPhotoPickerV3(option: CPhotoSelectOptions,
+        errCode: CPointer<Int32>): CPhotoSelectResult
 
     // PhotoAsset
     func FfiPhotoAssetGetFileDisplayName(id: Int64): CString
@@ -354,4 +359,125 @@ struct CChangeData {
 @C
 struct CRequestOptions {
     CRequestOptions(let deliveryMode: Int32) {}
+}
+
+@C
+struct CPhotoSelectResult {
+    CPhotoSelectResult(
+        let photoUris: CArrString,
+        let isOriginalPhoto: Bool
+    ) {}
+
+    func toPhotoSelectResult(): PhotoSelectResult {
+        PhotoSelectResult(photoUris.toStringArray(), isOriginalPhoto)
+    }
+
+    func free(): Unit {
+        photoUris.free()
+    }
+}
+
+@C
+struct CTextContextInfo {
+    CTextContextInfo(var text: CString) {}
+
+    func free(): Unit {
+        unsafe { LibC.free(text) }
+    }
+}
+
+@C
+struct CRecommendationOptions {
+    CRecommendationOptions(
+        var recommendationType: Int32,
+        var textContextInfo: CTextContextInfo
+    ) {}
+
+    func free(): Unit {
+        unsafe { textContextInfo.free() }
+    }
+}
+
+func toPreselectedUris(option: PhotoSelectOptions): CArrString {
+    if (let Some(uris) <- option.preselectedUris) {
+        if (uris.size > 0) {
+            return unsafe { toArrayCString(uris) }
+        }
+    }
+    return CArrString(CPointer<CString>(), 0)
+}
+
+func toRecommendationTypeValue(option: PhotoSelectOptions): Int32 {
+    if (let Some(ro) <- option.recommendationOptions) {
+        if (let Some(t) <- ro.recommendationType) {
+            return t.value
+        }
+    }
+    return -1
+}
+
+func toTextContextInfoText(option: PhotoSelectOptions): CString {
+    if (let Some(ro) <- option.recommendationOptions) {
+        if (let Some(t) <- ro.textContextInfo) {
+            if (let Some(text) <- t.text) {
+                return unsafe { LibC.mallocCString(text) }
+            }
+        }
+    }
+    return CString(CPointer<UInt8>())
+}
+
+@C
+struct CPhotoSelectOptions {
+    var MIMEType: Int32
+    var maxSelectNumber: Int32
+    var isPhotoTakingSupported: Bool
+    var isSearchSupported: Bool
+    var recommendationOptions: CRecommendationOptions = CRecommendationOptions(-1,
+        CTextContextInfo(CString(CPointer<UInt8>())))
+    var preselectedUris: CArrString = CArrString(CPointer<CString>(), 0)
+    var isPreviewForSingleSelectionSupported: Bool
+    var singleSelectionMode: Int32
+    var isEditSupported: Bool
+    var isOriginalSupported: Bool
+    var subWindowName: CString = CString(CPointer<UInt8>())
+
+    init(option: PhotoSelectOptions) {
+        this.MIMEType = (option.mimeType ?? PhotoViewMimeTypes.ImageVideoType).value
+        this.maxSelectNumber = option.maxSelectNumber ?? 50
+        this.isPhotoTakingSupported = option.isPhotoTakingSupported ?? true
+        this.isSearchSupported = option.isSearchSupported ?? true
+        this.isPreviewForSingleSelectionSupported = option.isPreviewForSingleSelectionSupported ?? true
+        this.singleSelectionMode = 0
+        this.isEditSupported = option.isEditSupported ?? true
+        this.isOriginalSupported = option.isOriginalSupported ?? false
+        try {
+            if (DeviceInfo.deviceType == "car") {
+                PHOTO_ACCESS_HELPER_LOG.error("select: car device force disable search/edit/recommendation")
+                this.isSearchSupported = false
+                this.isEditSupported = false
+            } else {
+                this.recommendationOptions.recommendationType = toRecommendationTypeValue(option)
+                this.recommendationOptions.textContextInfo.text = toTextContextInfoText(option)
+            }
+            this.preselectedUris = toPreselectedUris(option)
+            if (let Some(v) <- option.subWindowName) {
+                this.subWindowName = unsafe { LibC.mallocCString(v) }
+            }
+        } catch (e: Exception) {
+            unsafe {
+                LibC.free(recommendationOptions.textContextInfo.text)
+                preselectedUris.free()
+                LibC.free(subWindowName)
+            }
+        }
+    }
+
+    func free() {
+        unsafe {
+            preselectedUris.free()
+            LibC.free(subWindowName)
+            recommendationOptions.free()
+        }
+    }
 }
