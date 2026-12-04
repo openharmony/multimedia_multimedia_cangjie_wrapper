@@ -22,8 +22,16 @@ ohos_cangjie_shared_library("ohos.multimedia.media") {
   } else {
     sources = [
       "avimage_generator.cj",
+      "avmetadata_extractor.cj",
+      "avplayer.cj",
+      "avplayer_types.cj",
+      "avrecorder.cj",
+      "avrecorder_types.cj",
+      "avtranscoder.cj",
       "media_common.cj",
       "media_ffi.cj",
+      "soundpool.cj",
+      "state_change_reason.cj",
     ]
   }
 
@@ -33,6 +41,7 @@ ohos_cangjie_shared_library("ohos.multimedia.media") {
 
   cj_external_deps = [
     "cangjie_ark_interop:ohos.business_exception",
+    "cangjie_ark_interop:ohos.callback_invoke",
     "cangjie_ark_interop:ohos.ffi",
     "cangjie_ark_interop:ohos.labels",
     "hiviewdfx_cangjie_wrapper:ohos.hilog",
