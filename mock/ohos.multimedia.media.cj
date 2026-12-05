@@ -1689,12 +1689,6 @@ public class AVRecorderConfig {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Media.AVRecorder"
     ]
-    public var rotation: ?Int32 = None
-
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVRecorder"
-    ]
     public var metadata: ?AVMetadata = None
 
     @!APILevel[
@@ -2365,6 +2359,12 @@ public class PlayParameters {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Media.SoundPool"
     ]
+    public var rate: AudioRendererRate = AudioRendererRate.RenderRateNormal
+
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Media.SoundPool"
+    ]
     public init(
         loop!: ?Int32 = None,
         rate!: ?AudioRendererRate = None,
@@ -2375,6 +2375,9 @@ public class PlayParameters {
         super()
         if (let Some(loop) <- loop) {
             this.loop = loop
+        }
+        if (let Some(r) <- rate) {
+            this.rate = r
         }
         if (let Some(leftVolume) <- leftVolume) {
             this.leftVolume = leftVolume

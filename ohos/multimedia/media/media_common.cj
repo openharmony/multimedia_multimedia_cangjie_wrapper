@@ -172,28 +172,7 @@ func offMediaCallbackAll(callbackList: ArrayList<(CallbackObject, Int64)>, onOff
     }
 }
 
-// AVRecorder 专用 off 精确注销：FFI 为 (id, type, callbackId) 三参签名
-func offRecorderCallback(callbackList: ArrayList<(CallbackObject, Int64)>, onOffMutex: Mutex,
-    callback: CallbackObject, offFunc: CFunc<(Int64, Int32, Int64) -> Int32>, eventType: Int32,
-    id: Int64, className: String): Unit {
-    synchronized(onOffMutex) {
-        var targetId: ?Int64 = None
-        for (item in callbackList) {
-            if (refEq(item[0], callback)) {
-                targetId = item[1]
-                break
-            }
-        }
-        match (targetId) {
-            case Some(lambdaId) =>
-                let errCode = unsafe { offFunc(id, eventType, lambdaId) }
-                throwIfNotSuccess(errCode, className, "off")
-                removeCallbackObject(callbackList, callback)
-            case None =>
-                AV_PLAYER_LOG.error("${className} off failed: The callback is not registered")
-        }
-    }
-}
+
 
 @!Hide[isChecked: true]
 internal enum PixelFormat {

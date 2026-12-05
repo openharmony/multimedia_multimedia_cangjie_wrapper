@@ -1030,7 +1030,6 @@ class AVRecorderConfigImpl {
     var profile_: AVRecorderProfile
     var url_: String
     var fileGenerationMode_: ?FileGenerationMode = None
-    var rotation_: ?Int32 = None
     var metadata_: ?AVMetadata = None
     var maxDuration_: ?Int32 = None
 
@@ -1132,24 +1131,6 @@ public class AVRecorderConfig {
         }
         set(value) {
             avRecorderConfigImpl.fileGenerationMode_ = value
-        }
-    }
-
-    /**
-     * Rotation angle of the recorded video, in degrees. The value can be 0 (default), 90, 180, or 270 for MP4 videos.
-     * <br>You are advised to use **AVMetadata.videoOrientation** instead. If both parameters are set,
-     * **AVMetadata.videoOrientation** is used.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVRecorder"
-    ]
-    public mut prop rotation: ?Int32 {
-        get() {
-            return avRecorderConfigImpl.rotation_
-        }
-        set(value) {
-            avRecorderConfigImpl.rotation_ = value
         }
     }
 

@@ -23,7 +23,6 @@ import ohos.ffi.{Callback0Param, Callback1Param, RemoteDataLite, SUCCESS_CODE, r
 import ohos.labels.APILevel
 import ohos.multimedia.audio.{AudioRendererInfo, AudioRendererRate}
 
-import std.collection.ArrayList
 import std.sync.Mutex
 
 class PlayParametersImpl {
@@ -31,7 +30,7 @@ class PlayParametersImpl {
     var loop_: Int32 = 0
     var priority_: Int32 = 0
     var rightVolume_: Float32 = 1.0
-    var rate_: ?AudioRendererRate = None
+    var rate_: AudioRendererRate = AudioRendererRate.RenderRateNormal
 }
 
 /**
@@ -46,10 +45,20 @@ class PlayParametersImpl {
 public class PlayParameters {
     private var playParametersImpl: PlayParametersImpl
 
-    // 仅供包内读取的播放速率（cjd 未公开 rate prop，转换 CPlayParameters 时使用）
-    prop rate_: ?AudioRendererRate {
+    /**
+     * Playback rate. For details, see AudioRendererRate.
+     * The default value is RenderRateNormal, corresponding to the enumerated value 0.
+     */
+    @!APILevel[
+        since: "26.1.0",
+        syscap: "SystemCapability.Multimedia.Media.SoundPool"
+    ]
+    public mut prop rate: AudioRendererRate {
         get() {
             return playParametersImpl.rate_
+        }
+        set(value) {
+            playParametersImpl.rate_ = value
         }
     }
 
@@ -153,7 +162,9 @@ public class PlayParameters {
         if (let Some(loop) <- loop) {
             this.playParametersImpl.loop_ = loop
         }
-        this.playParametersImpl.rate_ = rate
+        if (let Some(r) <- rate) {
+            this.playParametersImpl.rate_ = r
+        }
         if (let Some(leftVolume) <- leftVolume) {
             this.playParametersImpl.leftVolume_ = leftVolume
         }
@@ -167,13 +178,14 @@ public class PlayParameters {
 }
 
 class SoundPoolImpl <: RemoteDataLite {
-    // 事件注册表（C++ Off(id, type) 为按 type 全注销）
-    let loadCompleteList_ = ArrayList<(CallbackObject, Int64)>()
+    // 每事件为单槽存储（后注册覆盖先注册）
+    // 字段值 = (用户回调, lambdaId)；None表示该事件当前无生效回调
     let loadCompleteMutex_ = Mutex()
-    let playFinishedList_ = ArrayList<(CallbackObject, Int64)>()
     let playFinishedMutex_ = Mutex()
-    let errorList_ = ArrayList<(CallbackObject, Int64)>()
     let errorMutex_ = Mutex()
+    var loadCompleteCb_: ?(CallbackObject, Int64) = None
+    var playFinishedCb_: ?(CallbackObject, Int64) = None
+    var errorCb_: ?(CallbackObject, Int64) = None
 
     init(instanceId: Int64) {
         super(instanceId)
@@ -226,14 +238,16 @@ public class SoundPool {
     ]
     public func load(uri: String, callback: AsyncCallback<Int32>): Unit {
         let cUri = unsafe { LibC.mallocCString(uri) }
-        var errCode: Int32 = 0
-        let soundId = unsafe { FfiSoundPoolLoadURI(soundPoolImpl.id, cUri, inout errCode) }
-        unsafe {
-            if (!cUri.isNull()) {
-                LibC.free(cUri)
+        spawn {
+            var errCode: Int32 = 0
+            let soundId = unsafe { FfiSoundPoolLoadURI(soundPoolImpl.id, cUri, inout errCode) }
+            unsafe {
+                if (!cUri.isNull()) {
+                    LibC.free(cUri)
+                }
             }
+            invokeAsyncCallbackData(callback, errCode, soundId, "SoundPool", "load")
         }
-        invokeAsyncCallbackData(callback, errCode, soundId, "SoundPool", "load")
     }
 
     /**
@@ -260,9 +274,11 @@ public class SoundPool {
         throwexception: true
     ]
     public func load(fd: Int32, offset: Int64, length: Int64, callback: AsyncCallback<Int32>): Unit {
-        var errCode: Int32 = 0
-        let soundId = unsafe { FfiSoundPoolLoad(soundPoolImpl.id, fd, offset, length, inout errCode) }
-        invokeAsyncCallbackData(callback, errCode, soundId, "SoundPool", "load")
+        spawn {
+            var errCode: Int32 = 0
+            let soundId = unsafe { FfiSoundPoolLoad(soundPoolImpl.id, fd, offset, length, inout errCode) }
+            invokeAsyncCallbackData(callback, errCode, soundId, "SoundPool", "load")
+        }
     }
 
     /**
@@ -281,12 +297,14 @@ public class SoundPool {
         throwexception: true
     ]
     public func play(soundID: Int32, callback: AsyncCallback<Int32>, params!: ?PlayParameters = None): Unit {
-        var errCode: Int32 = 0
-        let streamId = match (params) {
-            case Some(p) => unsafe { FfiSoundPoolPlayParam(soundPoolImpl.id, soundID, CPlayParameters(p), inout errCode) }
-            case None => unsafe { FfiSoundPoolPlay(soundPoolImpl.id, soundID, inout errCode) }
+        spawn {
+            var errCode: Int32 = 0
+            let streamId = match (params) {
+                case Some(p) => unsafe { FfiSoundPoolPlayParam(soundPoolImpl.id, soundID, CPlayParameters(p), inout errCode) }
+                case None => unsafe { FfiSoundPoolPlay(soundPoolImpl.id, soundID, inout errCode) }
+            }
+            invokeAsyncCallbackData(callback, errCode, streamId, "SoundPool", "play")
         }
-        invokeAsyncCallbackData(callback, errCode, streamId, "SoundPool", "play")
     }
 
     /**
@@ -303,8 +321,10 @@ public class SoundPool {
         throwexception: true
     ]
     public func stop(streamID: Int32, callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiSoundPoolStop(soundPoolImpl.id, streamID) }
-        invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "stop")
+        spawn {
+            let errCode = unsafe { FfiSoundPoolStop(soundPoolImpl.id, streamID) }
+            invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "stop")
+        }
     }
 
     /**
@@ -323,8 +343,10 @@ public class SoundPool {
         throwexception: true
     ]
     public func setLoop(streamID: Int32, loop: Int32, callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiSoundPoolSetLoop(soundPoolImpl.id, streamID, loop) }
-        invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "setLoop")
+        spawn {
+            let errCode = unsafe { FfiSoundPoolSetLoop(soundPoolImpl.id, streamID, loop) }
+            invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "setLoop")
+        }
     }
 
     /**
@@ -343,8 +365,10 @@ public class SoundPool {
         throwexception: true
     ]
     public func setPriority(streamID: Int32, priority: Int32, callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiSoundPoolSetPriority(soundPoolImpl.id, streamID, priority) }
-        invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "setPriority")
+        spawn {
+            let errCode = unsafe { FfiSoundPoolSetPriority(soundPoolImpl.id, streamID, priority) }
+            invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "setPriority")
+        }
     }
 
     /**
@@ -370,8 +394,10 @@ public class SoundPool {
         rightVolume: Float32,
         callback: AsyncCallback<Unit>
     ): Unit {
-        let errCode = unsafe { FfiSoundPoolSetVolume(soundPoolImpl.id, streamID, leftVolume, rightVolume) }
-        invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "setVolume")
+        spawn {
+            let errCode = unsafe { FfiSoundPoolSetVolume(soundPoolImpl.id, streamID, leftVolume, rightVolume) }
+            invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "setVolume")
+        }
     }
 
     /**
@@ -389,8 +415,10 @@ public class SoundPool {
         throwexception: true
     ]
     public func unload(soundID: Int32, callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiSoundPoolUnload(soundPoolImpl.id, soundID) }
-        invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "unload")
+        spawn {
+            let errCode = unsafe { FfiSoundPoolUnload(soundPoolImpl.id, soundID) }
+            invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "unload")
+        }
     }
 
     /**
@@ -405,8 +433,10 @@ public class SoundPool {
         throwexception: true
     ]
     public func release(callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiSoundPoolRelease(soundPoolImpl.id) }
-        invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "release")
+        spawn {
+            let errCode = unsafe { FfiSoundPoolRelease(soundPoolImpl.id) }
+            invokeAsyncCallbackUnit(callback, errCode, "SoundPool", "release")
+        }
     }
 
     /**
@@ -422,15 +452,23 @@ public class SoundPool {
     ]
     public func onLoadComplete(callback: Callback1Argument<Int32>): Unit {
         synchronized(soundPoolImpl.loadCompleteMutex_) {
-            if (findCallbackObject(soundPoolImpl.loadCompleteList_, callback)) {
-                AV_PLAYER_LOG.error("SoundPool onLoadComplete failed: The callback is already registered")
-                return
+            var oldLambdaId: ?Int64 = None
+            if (let Some((registered, lambdaId)) <- soundPoolImpl.loadCompleteCb_) {
+                if (refEq(registered, callback)) {
+                    AV_PLAYER_LOG.info("SoundPool onLoadComplete: The callback is already registered")
+                    return
+                }
+                oldLambdaId = lambdaId
             }
             unsafe {
                 let wrapper = {soundId: Int32 => callback.invoke(None, soundId)}
                 let lambdaData = Callback1Param<Int32, Unit>(wrapper)
                 FfiSoundPoolOnLoadCompleted(soundPoolImpl.id, lambdaData.getID())
-                soundPoolImpl.loadCompleteList_.add((callback, lambdaData.getID()))
+                soundPoolImpl.loadCompleteCb_ = (callback, lambdaData.getID())
+            }
+            // 释放被覆盖旧 lambda 的 FFIData
+            if (let Some(id) <- oldLambdaId) {
+                releaseFFIData(id)
             }
         }
     }
@@ -446,15 +484,23 @@ public class SoundPool {
     ]
     public func onPlayFinished(callback: Callback0Argument): Unit {
         synchronized(soundPoolImpl.playFinishedMutex_) {
-            if (findCallbackObject(soundPoolImpl.playFinishedList_, callback)) {
-                AV_PLAYER_LOG.error("SoundPool onPlayFinished failed: The callback is already registered")
-                return
+            var oldLambdaId: ?Int64 = None
+            if (let Some((registered, lambdaId)) <- soundPoolImpl.playFinishedCb_) {
+                if (refEq(registered, callback)) {
+                    AV_PLAYER_LOG.info("SoundPool onPlayFinished: The callback is already registered")
+                    return
+                }
+                oldLambdaId = lambdaId
             }
             unsafe {
                 let wrapper = { => callback.invoke(None)}
                 let lambdaData = Callback0Param<Unit>(wrapper)
                 FfiSoundPoolOnPlayFinished(soundPoolImpl.id, lambdaData.getID())
-                soundPoolImpl.playFinishedList_.add((callback, lambdaData.getID()))
+                soundPoolImpl.playFinishedCb_ = (callback, lambdaData.getID())
+            }
+            // 释放被覆盖旧 lambda 的 FFIData
+            if (let Some(id) <- oldLambdaId) {
+                releaseFFIData(id)
             }
         }
     }
@@ -470,9 +516,13 @@ public class SoundPool {
     ]
     public func onError(callback: Callback0Argument): Unit {
         synchronized(soundPoolImpl.errorMutex_) {
-            if (findCallbackObject(soundPoolImpl.errorList_, callback)) {
-                AV_PLAYER_LOG.error("SoundPool onError failed: The callback is already registered")
-                return
+            var oldLambdaId: ?Int64 = None
+            if (let Some((registered, lambdaId)) <- soundPoolImpl.errorCb_) {
+                if (refEq(registered, callback)) {
+                    AV_PLAYER_LOG.info("SoundPool onError: The callback is already registered")
+                    return
+                }
+                oldLambdaId = lambdaId
             }
             unsafe {
                 // onError 契约要求错误码随事件上报（value.code 已是 ExtAPI9 口径）；
@@ -486,7 +536,11 @@ public class SoundPool {
                     callback.invoke(Some(BusinessException(value.code, msg)))}
                 let lambdaData = Callback1Param<CJException, Unit>(wrapper)
                 FfiSoundPoolOnError(soundPoolImpl.id, lambdaData.getID())
-                soundPoolImpl.errorList_.add((callback, lambdaData.getID()))
+                soundPoolImpl.errorCb_ = (callback, lambdaData.getID())
+            }
+            // 释放被覆盖旧 lambda 的 FFIData
+            if (let Some(id) <- oldLambdaId) {
+                releaseFFIData(id)
             }
         }
     }
@@ -501,12 +555,13 @@ public class SoundPool {
     ]
     public func offLoadComplete(): Unit {
         synchronized(soundPoolImpl.loadCompleteMutex_) {
-            if (soundPoolImpl.loadCompleteList_.size == 0) {
-                AV_PLAYER_LOG.error("SoundPool offLoadComplete failed: The event is not registered")
-                return
+            if (let Some((_, lambdaId)) <- soundPoolImpl.loadCompleteCb_) {
+                unsafe { FfiSoundPoolOff(soundPoolImpl.id, SOUNDPOOL_EVENT_LOAD_COMPLETED) }
+                releaseFFIData(lambdaId)
+                soundPoolImpl.loadCompleteCb_ = None
+            } else {
+                AV_PLAYER_LOG.info("SoundPool offLoadComplete: The event is not registered")
             }
-            unsafe { FfiSoundPoolOff(soundPoolImpl.id, SOUNDPOOL_EVENT_LOAD_COMPLETED) }
-            soundPoolImpl.loadCompleteList_.clear()
         }
     }
 
@@ -520,12 +575,13 @@ public class SoundPool {
     ]
     public func offPlayFinished(): Unit {
         synchronized(soundPoolImpl.playFinishedMutex_) {
-            if (soundPoolImpl.playFinishedList_.size == 0) {
-                AV_PLAYER_LOG.error("SoundPool offPlayFinished failed: The event is not registered")
-                return
+            if (let Some((_, lambdaId)) <- soundPoolImpl.playFinishedCb_) {
+                unsafe { FfiSoundPoolOff(soundPoolImpl.id, SOUNDPOOL_EVENT_PLAY_FINISHED) }
+                releaseFFIData(lambdaId)
+                soundPoolImpl.playFinishedCb_ = None
+            } else {
+                AV_PLAYER_LOG.info("SoundPool offPlayFinished: The event is not registered")
             }
-            unsafe { FfiSoundPoolOff(soundPoolImpl.id, SOUNDPOOL_EVENT_PLAY_FINISHED) }
-            soundPoolImpl.playFinishedList_.clear()
         }
     }
 
@@ -540,12 +596,13 @@ public class SoundPool {
     ]
     public func offError(): Unit {
         synchronized(soundPoolImpl.errorMutex_) {
-            if (soundPoolImpl.errorList_.size == 0) {
-                AV_PLAYER_LOG.error("SoundPool offError failed: The event is not registered")
-                return
+            if (let Some((_, lambdaId)) <- soundPoolImpl.errorCb_) {
+                unsafe { FfiSoundPoolOff(soundPoolImpl.id, SOUNDPOOL_EVENT_ERROR) }
+                releaseFFIData(lambdaId)
+                soundPoolImpl.errorCb_ = None
+            } else {
+                AV_PLAYER_LOG.info("SoundPool offError: The event is not registered")
             }
-            unsafe { FfiSoundPoolOff(soundPoolImpl.id, SOUNDPOOL_EVENT_ERROR) }
-            soundPoolImpl.errorList_.clear()
         }
     }
 }
@@ -574,21 +631,23 @@ public func createSoundPool(
     audioRenderInfo: AudioRendererInfo,
     callback: AsyncCallback<SoundPool>
 ): Unit {
-    var errCode: Int32 = 0
-    let id = unsafe {
-        FfiSoundPoolCreateSoundPool(maxStreams,
-            CAudioRendererInfo(audioRenderInfo.usage.getValue(), audioRenderInfo.rendererFlags), inout errCode)
-    }
-    if (errCode != SUCCESS_CODE || id <= 0) {
-        let finalCode = if (errCode != SUCCESS_CODE) {
-            errCode
-        } else {
-            MEDIA_MEMORY_ERROR
+    spawn { =>
+        var errCode: Int32 = 0
+        let id = unsafe {
+            FfiSoundPoolCreateSoundPool(maxStreams,
+                CAudioRendererInfo(audioRenderInfo.usage.getValue(), audioRenderInfo.rendererFlags), inout errCode)
         }
-        let errorCode = codeTransform(finalCode)
-        AV_PLAYER_LOG.error("SoundPool createSoundPool failed: ${getErrorMsg(errorCode)}")
-        callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
-        return
+        if (errCode != SUCCESS_CODE || id <= 0) {
+            let finalCode = if (errCode != SUCCESS_CODE) {
+                errCode
+            } else {
+                MEDIA_MEMORY_ERROR
+            }
+            let errorCode = codeTransform(finalCode)
+            AV_PLAYER_LOG.error("SoundPool createSoundPool failed: ${getErrorMsg(errorCode)}")
+            callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
+            return
+        }
+        callback(None, Some(SoundPool(id)))
     }
-    callback(None, Some(SoundPool(id)))
 }
