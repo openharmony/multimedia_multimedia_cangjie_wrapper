@@ -17,14 +17,10 @@
 
 package ohos.multimedia.audio
 
+import ohos.array_buffer.ArrayBuffer
 import ohos.labels.APILevel
 import ohos.callback_invoke.Callback1ArgumentWithReturn
 import ohos.ffi.{cArr2cjArr}
-
-/**
- * Defines a buffer for holding raw binary data.
- */
-public type ArrayBuffer = Array<Byte>
 
 /**
  * Defines an AudioCapturerChangeInfo array, which is read-only.

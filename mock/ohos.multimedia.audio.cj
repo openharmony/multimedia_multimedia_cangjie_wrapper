@@ -17,11 +17,10 @@
 
 package ohos.multimedia.audio
 
+import ohos.array_buffer.ArrayBuffer
 import ohos.labels.APILevel
 import ohos.business_exception.AsyncCallback
 import ohos.callback_invoke.{Callback1Argument, Callback1ArgumentWithReturn}
-
-public type ArrayBuffer = Array<Byte>
 
 /**
  * This interface provides APIs for audio capture.
@@ -46,7 +45,7 @@ public class AudioCapturer {
     ]
     public prop state: AudioState {
         get() {
-            throw Exception("Unimplemented")
+            return AudioState.StateInvalid
         }
     }
     /**
@@ -58,7 +57,7 @@ public class AudioCapturer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getCapturerInfoSync(): AudioCapturerInfo { throw Exception("Unimplemented") }
+    public func getCapturerInfoSync(): AudioCapturerInfo { AudioCapturerInfo(SourceType.SourceTypeMic, 0) }
     /**
      * Obtains the stream information of this audio capturer. This API returns the result synchronously.
      *
@@ -68,7 +67,7 @@ public class AudioCapturer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getStreamInfoSync(): AudioStreamInfo { throw Exception("Unimplemented") }
+    public func getStreamInfoSync(): AudioStreamInfo { createMockStreamInfo() }
     /**
      * Obtains the stream ID of this audio capturer. This API returns the result synchronously.
      *
@@ -78,19 +77,20 @@ public class AudioCapturer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getAudioStreamIdSync(): UInt32 { throw Exception("Unimplemented") }
+    public func getAudioStreamIdSync(): UInt32 { 0 }
     /**
      * Starts this audio capturer to start capturing audio data. This API uses an asynchronous callback to return the
      * result.
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
-     *     **err** is **undefined**; otherwise, **err** is an error object. If the operation fails, an error object with
-     *     the following error code is returned:<br>Error code 6800301: indicates abnormal status, focus preemption
-     *     failure, and abnormal system processing. For details, see system logs.
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if starting the audio capturer fails due to
+     *     a state error, focus preemption failure, or a system error. See the system logs for details.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func start(_: AsyncCallback<Unit>): Unit {}
     /**
@@ -105,17 +105,19 @@ public class AudioCapturer {
         syscap: "SystemCapability.Multimedia.Audio.Capturer",
         throwexception: true
     ]
-    public func getAudioTimestampInfoSync(): AudioTimestampInfo { throw Exception("Unimplemented") }
+    public func getAudioTimestampInfoSync(): AudioTimestampInfo { AudioTimestampInfo() }
     /**
      * Stops this audio capturer, ceasing the input audio stream. This API uses an asynchronous callback to return the
      * result.
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio capturer cannot be stopped.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func stop(_: AsyncCallback<Unit>): Unit {}
     /**
@@ -123,10 +125,12 @@ public class AudioCapturer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio capturer cannot be released.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func release(_: AsyncCallback<Unit>): Unit {}
     /**
@@ -138,7 +142,7 @@ public class AudioCapturer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getBufferSizeSync(): UInt32 { throw Exception("Unimplemented") }
+    public func getBufferSizeSync(): UInt32 { 0 }
     /**
      * Obtains the number of overflow audio frames in the audio stream that is being captured. This API returns the
      * result synchronously.
@@ -149,7 +153,7 @@ public class AudioCapturer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getOverflowCountSync(): UInt32 { throw Exception("Unimplemented") }
+    public func getOverflowCountSync(): UInt32 { 0 }
     /**
      * Obtains the information of the current input devices. This API returns the result synchronously.
      *
@@ -159,7 +163,7 @@ public class AudioCapturer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getCurrentInputDevices(): AudioDeviceDescriptors { throw Exception("Unimplemented") }
+    public func getCurrentInputDevices(): AudioDeviceDescriptors { [] }
     /**
      * Obtains the configuration changes of the current audio capturer. This API returns the result synchronously.
      *
@@ -169,7 +173,7 @@ public class AudioCapturer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getCurrentAudioCapturerChangeInfo(): AudioCapturerChangeInfo { throw Exception("Unimplemented") }
+    public func getCurrentAudioCapturerChangeInfo(): AudioCapturerChangeInfo { AudioCapturerChangeInfo() }
     /**
      * Subscribes to mark reached events. When the number of frames captured reaches the value of the frame parameter,
      * the callback is invoked.
@@ -347,7 +351,7 @@ public class AudioCapturer {
     syscap: "SystemCapability.Multimedia.Audio.Capturer"
 ]
 public class AudioCapturerChangeInfo {
-    private init() {}
+    init() {}
 
     /**
      * Unique ID of an audio stream.
@@ -358,7 +362,7 @@ public class AudioCapturerChangeInfo {
     ]
     public prop streamId: Int32 {
         get() {
-            throw Exception("Unimplemented")
+            return 0
         }
     }
     /**
@@ -370,7 +374,7 @@ public class AudioCapturerChangeInfo {
     ]
     public prop capturerInfo: AudioCapturerInfo {
         get() {
-            throw Exception("Unimplemented")
+            return AudioCapturerInfo(SourceType.SourceTypeMic, 0)
         }
     }
     /**
@@ -382,7 +386,7 @@ public class AudioCapturerChangeInfo {
     ]
     public prop deviceDescriptors: AudioDeviceDescriptors {
         get() {
-            throw Exception("Unimplemented")
+            return []
         }
     }
     /**
@@ -394,7 +398,7 @@ public class AudioCapturerChangeInfo {
     ]
     public prop muted: ?Bool {
         get() {
-            throw Exception("Unimplemented")
+            return None
         }
     }
 }
@@ -428,7 +432,7 @@ public class AudioCapturerInfo {
     ]
     public mut prop source: SourceType {
         get() {
-            throw Exception("Unimplemented")
+            return SourceType.SourceTypeMic
         }
         set(_) {}
     }
@@ -443,7 +447,7 @@ public class AudioCapturerInfo {
     ]
     public mut prop capturerFlags: Int32 {
         get() {
-            throw Exception("Unimplemented")
+            return 0
         }
         set(_) {}
     }
@@ -478,7 +482,7 @@ public class AudioCapturerOptions {
     ]
     public mut prop streamInfo: AudioStreamInfo {
         get() {
-            throw Exception("Unimplemented")
+            return createMockStreamInfo()
         }
         set(_) {}
     }
@@ -491,7 +495,7 @@ public class AudioCapturerOptions {
     ]
     public mut prop capturerInfo: AudioCapturerInfo {
         get() {
-            throw Exception("Unimplemented")
+            return AudioCapturerInfo(SourceType.SourceTypeMic, 0)
         }
         set(_) {}
     }
@@ -517,7 +521,7 @@ public class AudioDeviceDescriptor {
     ]
     public prop deviceType: DeviceType {
         get() {
-            throw Exception("Unimplemented")
+            return DeviceType.Invalid
         }
     }
     /**
@@ -529,7 +533,7 @@ public class AudioDeviceDescriptor {
     ]
     public prop id: Int32 {
         get() {
-            throw Exception("Unimplemented")
+            return 0
         }
     }
     /**
@@ -543,7 +547,7 @@ public class AudioDeviceDescriptor {
     ]
     public prop name: String {
         get() {
-            throw Exception("Unimplemented")
+            return ""
         }
     }
     /**
@@ -557,7 +561,7 @@ public class AudioDeviceDescriptor {
     ]
     public prop address: String {
         get() {
-            throw Exception("Unimplemented")
+            return ""
         }
     }
     /**
@@ -569,7 +573,7 @@ public class AudioDeviceDescriptor {
     ]
     public prop deviceRole: DeviceRole {
         get() {
-            throw Exception("Unimplemented")
+            return DeviceRole.InputDevice
         }
     }
     /**
@@ -583,7 +587,7 @@ public class AudioDeviceDescriptor {
     ]
     public prop sampleRates: Array<Int32> {
         get() {
-            throw Exception("Unimplemented")
+            return []
         }
     }
     /**
@@ -595,7 +599,7 @@ public class AudioDeviceDescriptor {
     ]
     public prop channelCounts: Array<Int32> {
         get() {
-            throw Exception("Unimplemented")
+            return []
         }
     }
     /**
@@ -607,7 +611,7 @@ public class AudioDeviceDescriptor {
     ]
     public prop channelMasks: Array<Int32> {
         get() {
-            throw Exception("Unimplemented")
+            return []
         }
     }
     /**
@@ -619,7 +623,7 @@ public class AudioDeviceDescriptor {
     ]
     public prop displayName: String {
         get() {
-            throw Exception("Unimplemented")
+            return ""
         }
     }
     /**
@@ -631,7 +635,7 @@ public class AudioDeviceDescriptor {
     ]
     public prop encodingTypes: ?Array<AudioEncodingType> {
         get() {
-            throw Exception("Unimplemented")
+            return None
         }
     }
 }
@@ -648,7 +652,7 @@ public class AudioDeviceDescriptor {
     syscap: "SystemCapability.Multimedia.Audio.Core"
 ]
 public class AudioManager {
-    private init() {}
+    init() {}
 
     /**
      * Subscribes to audio scene change events. When system changes communication scene status, registered clients
@@ -680,7 +684,7 @@ public class AudioManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Volume"
     ]
-    public func getVolumeManager(): AudioVolumeManager { throw Exception("Unimplemented") }
+    public func getVolumeManager(): AudioVolumeManager { AudioVolumeManager() }
     /**
      * Obtains an AudioRoutingManager instance.
      *
@@ -690,7 +694,7 @@ public class AudioManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getRoutingManager(): AudioRoutingManager { throw Exception("Unimplemented") }
+    public func getRoutingManager(): AudioRoutingManager { AudioRoutingManager() }
     /**
      * Obtains an AudioSessionManager instance.
      *
@@ -700,7 +704,7 @@ public class AudioManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Core"
     ]
-    public func getSessionManager(): AudioSessionManager { throw Exception("Unimplemented") }
+    public func getSessionManager(): AudioSessionManager { AudioSessionManager() }
     /**
      * Obtains an AudioStreamManager instance.
      *
@@ -710,7 +714,7 @@ public class AudioManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Core"
     ]
-    public func getStreamManager(): AudioStreamManager { throw Exception("Unimplemented") }
+    public func getStreamManager(): AudioStreamManager { AudioStreamManager() }
     /**
      * Obtains the audio scene. This API returns the result synchronously.
      *
@@ -720,7 +724,7 @@ public class AudioManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Communication"
     ]
-    public func getAudioSceneSync(): AudioScene { throw Exception("Unimplemented") }
+    public func getAudioSceneSync(): AudioScene { AudioScene.AudioSceneDefault }
 }
 
 
@@ -732,7 +736,7 @@ public class AudioManager {
     syscap: "SystemCapability.Multimedia.Audio.Core"
 ]
 public class AudioTimestampInfo {
-    private init() {}
+    init() {}
 
     /**
      * Position of the current data frame for playback or recording.
@@ -743,7 +747,7 @@ public class AudioTimestampInfo {
     ]
     public prop framePos: Int64 {
         get() {
-            throw Exception("Unimplemented")
+            return 0
         }
     }
     /**
@@ -755,7 +759,7 @@ public class AudioTimestampInfo {
     ]
     public prop timestamp: Int64 {
         get() {
-            throw Exception("Unimplemented")
+            return 0
         }
     }
 }
@@ -788,7 +792,7 @@ public class AudioRenderer {
     ]
     public prop state: AudioState {
         get() {
-            throw Exception("Unimplemented")
+            return AudioState.StateInvalid
         }
     }
     /**
@@ -800,7 +804,7 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getRendererInfoSync(): AudioRendererInfo { throw Exception("Unimplemented") }
+    public func getRendererInfoSync(): AudioRendererInfo { AudioRendererInfo(StreamUsage.StreamUsageUnknown, 0) }
     /**
      * Obtains the stream information of this audio renderer. This API returns the result synchronously.
      *
@@ -810,7 +814,7 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getStreamInfoSync(): AudioStreamInfo { throw Exception("Unimplemented") }
+    public func getStreamInfoSync(): AudioStreamInfo { createMockStreamInfo() }
     /**
      * Obtains the stream ID of this audio renderer. This API returns the result synchronously.
      *
@@ -820,17 +824,19 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getAudioStreamIdSync(): UInt32 { throw Exception("Unimplemented") }
+    public func getAudioStreamIdSync(): UInt32 { 0 }
     /**
      * Obtains the audio effect mode in use. This API uses an asynchronous callback to return the result.
      *
      * @param { AsyncCallback<AudioEffectMode> } callback - Callback used to return the result. If the operation is
      *     successful, **err** is **undefined** and **data** is the audio effect mode obtained; otherwise, **err** is an
      *     error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the renderer instance is unavailable.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func getAudioEffectMode(_: AsyncCallback<AudioEffectMode>): Unit {}
     /**
@@ -851,13 +857,14 @@ public class AudioRenderer {
      * Starts this audio renderer. This API uses an asynchronous callback to return the result.
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
-     *     **err** is **undefined**; otherwise, **err** is an error object. If the operation fails, an error object with
-     *     one of the following error codes is returned:<br>Error code 6800301: indicates abnormal status, focus
-     *     preemption failure, and abnormal system processing. For details, see system logs.
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if starting the audio renderer fails due to
+     *     a state error, focus preemption failure, or a system error. See the system logs for details.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func start(_: AsyncCallback<Unit>): Unit {}
     /**
@@ -883,16 +890,18 @@ public class AudioRenderer {
         syscap: "SystemCapability.Multimedia.Audio.Renderer",
         throwexception: true
     ]
-    public func getAudioTimestampInfoSync(): AudioTimestampInfo { throw Exception("Unimplemented") }
+    public func getAudioTimestampInfoSync(): AudioTimestampInfo { AudioTimestampInfo() }
     /**
      * Drains the playback buffer. This API uses an asynchronous callback to return the result.
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if draining the renderer buffer fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func drain(_: AsyncCallback<Unit>): Unit {}
     /**
@@ -915,10 +924,12 @@ public class AudioRenderer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer cannot be paused.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func pause(_: AsyncCallback<Unit>): Unit {}
     /**
@@ -926,10 +937,12 @@ public class AudioRenderer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer cannot be stopped.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func stop(_: AsyncCallback<Unit>): Unit {}
     /**
@@ -937,10 +950,12 @@ public class AudioRenderer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer cannot be released.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func release(_: AsyncCallback<Unit>): Unit {}
     /**
@@ -952,7 +967,7 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getBufferSizeSync(): UInt32 { throw Exception("Unimplemented") }
+    public func getBufferSizeSync(): UInt32 { 0 }
     /**
      * Sets the playback speed.
      *
@@ -974,7 +989,7 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getSpeed(): Float64 { throw Exception("Unimplemented") }
+    public func getSpeed(): Float64 { 1.0 }
     /**
      * Sets the audio interruption mode for the application. This API returns the result synchronously.
      *
@@ -993,10 +1008,15 @@ public class AudioRenderer {
      * @param { Float64 } volume - Volume to set, which is in the range [0.0, 1.0].
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800104 - Reported through the callback if the volume is less than 0.0 or greater
+     *     than 1.0.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer cannot set the
+     *     volume.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func setVolume(_: Float64, _: AsyncCallback<Unit>): Unit {}
     /**
@@ -1008,7 +1028,7 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getVolume(): Float64 { throw Exception("Unimplemented") }
+    public func getVolume(): Float64 { 0.0 }
     /**
      * Sets a volume ramp. This API returns the result synchronously.
      *
@@ -1031,7 +1051,7 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getMinStreamVolumeSync(): Float64 { throw Exception("Unimplemented") }
+    public func getMinStreamVolumeSync(): Float64 { 0.0 }
     /**
      * Obtains the maximum volume of the audio stream. This API returns the result synchronously.
      *
@@ -1041,7 +1061,7 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getMaxStreamVolumeSync(): Float64 { throw Exception("Unimplemented") }
+    public func getMaxStreamVolumeSync(): Float64 { 0.0 }
     /**
      * Obtains the number of underflow audio frames in the audio stream that is being played. This API returns the
      * result synchronously.
@@ -1052,7 +1072,7 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getUnderflowCountSync(): UInt32 { throw Exception("Unimplemented") }
+    public func getUnderflowCountSync(): UInt32 { 0 }
     /**
      * Obtains the output device information of the audio stream. This API returns the result synchronously.
      *
@@ -1062,7 +1082,7 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getCurrentOutputDevicesSync(): AudioDeviceDescriptors { throw Exception("Unimplemented") }
+    public func getCurrentOutputDevicesSync(): AudioDeviceDescriptors { [] }
     /**
      * Sets the audio channel blending mode. This API returns the result synchronously.
      *
@@ -1101,7 +1121,7 @@ public class AudioRenderer {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getSilentModeAndMixWithOthers(): Bool { throw Exception("Unimplemented") }
+    public func getSilentModeAndMixWithOthers(): Bool { false }
     /**
      * Temporarily changes the current audio device. This API uses an asynchronous callback to return the result.
      * This function applies on audiorenderers whose StreamUsage are
@@ -1311,7 +1331,7 @@ public class AudioRendererChangeInfo {
     ]
     public prop streamId: Int32 {
         get() {
-            throw Exception("Unimplemented")
+            return 0
         }
     }
     /**
@@ -1323,7 +1343,7 @@ public class AudioRendererChangeInfo {
     ]
     public prop rendererInfo: AudioRendererInfo {
         get() {
-            throw Exception("Unimplemented")
+            return AudioRendererInfo(StreamUsage.StreamUsageUnknown, 0)
         }
     }
     /**
@@ -1335,7 +1355,7 @@ public class AudioRendererChangeInfo {
     ]
     public prop deviceDescriptors: AudioDeviceDescriptors {
         get() {
-            throw Exception("Unimplemented")
+            return []
         }
     }
 }
@@ -1369,7 +1389,7 @@ public class AudioRendererInfo {
     ]
     public mut prop usage: StreamUsage {
         get() {
-            throw Exception("Unimplemented")
+            return StreamUsage.StreamUsageUnknown
         }
         set(_) {}
     }
@@ -1384,7 +1404,7 @@ public class AudioRendererInfo {
     ]
     public mut prop rendererFlags: Int32 {
         get() {
-            throw Exception("Unimplemented")
+            return 0
         }
         set(_) {}
     }
@@ -1421,7 +1441,7 @@ public class AudioRendererOptions {
     ]
     public mut prop streamInfo: AudioStreamInfo {
         get() {
-            throw Exception("Unimplemented")
+            return createMockStreamInfo()
         }
         set(_) {}
     }
@@ -1434,7 +1454,7 @@ public class AudioRendererOptions {
     ]
     public mut prop rendererInfo: AudioRendererInfo {
         get() {
-            throw Exception("Unimplemented")
+            return AudioRendererInfo(StreamUsage.StreamUsageUnknown, 0)
         }
         set(_) {}
     }
@@ -1447,7 +1467,7 @@ public class AudioRendererOptions {
     ]
     public mut prop privacyType: AudioPrivacyType {
         get() {
-            throw Exception("Unimplemented")
+            return AudioPrivacyType.PrivacyTypePublic
         }
         set(_) {}
     }
@@ -1470,7 +1490,7 @@ public class AudioRendererOptions {
     syscap: "SystemCapability.Multimedia.Audio.Device"
 ]
 public class AudioRoutingManager {
-    private init() {}
+    init() {}
 
     /**
      * Obtains the audio devices with a specific flag. This API returns the result synchronously.
@@ -1484,7 +1504,7 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getDevicesSync(_: DeviceFlag): AudioDeviceDescriptors { throw Exception("Unimplemented") }
+    public func getDevicesSync(_: DeviceFlag): AudioDeviceDescriptors { [] }
     /**
      * Subscribes to device change events. When a device is connected/disconnected, registered clients will receive
      * the callback.
@@ -1577,7 +1597,7 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getAvailableDevices(_: DeviceUsage): AudioDeviceDescriptors { throw Exception("Unimplemented") }
+    public func getAvailableDevices(_: DeviceUsage): AudioDeviceDescriptors { [] }
     /**
      * Gets preferred input device for target audio capturer info.
      *
@@ -1590,7 +1610,7 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getPreferredInputDeviceForCapturerInfoSync(_: AudioCapturerInfo): AudioDeviceDescriptors { throw Exception("Unimplemented") }
+    public func getPreferredInputDeviceForCapturerInfoSync(_: AudioCapturerInfo): AudioDeviceDescriptors { [] }
     /**
      * Obtains the output device with the highest priority based on the audio renderer information. This API returns the
      * result synchronously.
@@ -1604,7 +1624,7 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getPreferredOutputDeviceForRendererInfoSync(_: AudioRendererInfo): AudioDeviceDescriptors { throw Exception("Unimplemented") }
+    public func getPreferredOutputDeviceForRendererInfoSync(_: AudioRendererInfo): AudioDeviceDescriptors { [] }
     /**
      * Subscribes to preferred input device change events. When preferred device for target
      * audio capturer info changes, registered clients will receive the callback.
@@ -1655,7 +1675,7 @@ public class AudioSessionDeactivatedEvent {
     ]
     public mut prop reason: AudioSessionDeactivatedReason {
         get() {
-            throw Exception("Unimplemented")
+            return AudioSessionDeactivatedReason.DeactivatedLowerPriority
         }
         set(_) {}
     }
@@ -1678,7 +1698,7 @@ public class AudioSessionDeactivatedEvent {
     syscap: "SystemCapability.Multimedia.Audio.Core"
 ]
 public class AudioSessionManager {
-    private init() {}
+    init() {}
 
     /**
      * Activates an audio session. This API uses an asynchronous callback to return the result.
@@ -1722,7 +1742,7 @@ public class AudioSessionManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Core"
     ]
-    public func isAudioSessionActivated(): Bool { throw Exception("Unimplemented") }
+    public func isAudioSessionActivated(): Bool { false }
     /**
      * Listens for audio session deactivated event. When the audio session is deactivated,
      * registered clients will receive the callback.
@@ -1807,7 +1827,7 @@ public class AudioSessionStrategy {
     ]
     public mut prop concurrencyMode: AudioConcurrencyMode {
         get() {
-            throw Exception("Unimplemented")
+            return AudioConcurrencyMode.ConcurrencyDefault
         }
         set(_) {}
     }
@@ -1833,7 +1853,7 @@ public class AudioStreamDeviceChangeInfo {
     ]
     public mut prop devices: AudioDeviceDescriptors {
         get() {
-            throw Exception("Unimplemented")
+            return []
         }
         set(_) {}
     }
@@ -1846,7 +1866,7 @@ public class AudioStreamDeviceChangeInfo {
     ]
     public mut prop changeReason: AudioStreamDeviceChangeReason {
         get() {
-            throw Exception("Unimplemented")
+            return AudioStreamDeviceChangeReason.ReasonUnknown
         }
         set(_) {}
     }
@@ -1884,7 +1904,7 @@ public class AudioStreamInfo {
     ]
     public mut prop samplingRate: AudioSamplingRate {
         get() {
-            throw Exception("Unimplemented")
+            return AudioSamplingRate.SampleRate48000
         }
         set(_) {}
     }
@@ -1897,7 +1917,7 @@ public class AudioStreamInfo {
     ]
     public mut prop channels: AudioChannel {
         get() {
-            throw Exception("Unimplemented")
+            return AudioChannel.Channel1
         }
         set(_) {}
     }
@@ -1910,7 +1930,7 @@ public class AudioStreamInfo {
     ]
     public mut prop sampleFormat: AudioSampleFormat {
         get() {
-            throw Exception("Unimplemented")
+            return AudioSampleFormat.SampleFormatS16le
         }
         set(_) {}
     }
@@ -1923,7 +1943,7 @@ public class AudioStreamInfo {
     ]
     public mut prop encodingType: AudioEncodingType {
         get() {
-            throw Exception("Unimplemented")
+            return AudioEncodingType.EncodingTypeRaw
         }
         set(_) {}
     }
@@ -1936,7 +1956,7 @@ public class AudioStreamInfo {
     ]
     public mut prop channelLayout: AudioChannelLayout {
         get() {
-            throw Exception("Unimplemented")
+            return AudioChannelLayout.ChLayoutUnknown
         }
         set(_) {}
     }
@@ -1959,7 +1979,7 @@ public class AudioStreamInfo {
     syscap: "SystemCapability.Multimedia.Audio.Core"
 ]
 public class AudioStreamManager {
-    private init() {}
+    init() {}
 
     /**
      * Obtains the information about this audio renderer. This API returns the result synchronously.
@@ -1975,7 +1995,7 @@ public class AudioStreamManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getCurrentAudioRendererInfoArraySync(): AudioRendererChangeInfoArray { throw Exception("Unimplemented") }
+    public func getCurrentAudioRendererInfoArraySync(): AudioRendererChangeInfoArray { [] }
     /**
      * Obtains the information about this audio capturer. This API returns the result synchronously.
      *
@@ -1990,7 +2010,7 @@ public class AudioStreamManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getCurrentAudioCapturerInfoArraySync(): AudioCapturerChangeInfoArray { throw Exception("Unimplemented") }
+    public func getCurrentAudioCapturerInfoArraySync(): AudioCapturerChangeInfoArray { [] }
     /**
      * Obtains information about the audio effect mode in use. This API returns the result synchronously.
      *
@@ -2003,7 +2023,7 @@ public class AudioStreamManager {
         syscap: "SystemCapability.Multimedia.Audio.Renderer",
         throwexception: true
     ]
-    public func getAudioEffectInfoArraySync(_: StreamUsage): AudioEffectInfoArray { throw Exception("Unimplemented") }
+    public func getAudioEffectInfoArraySync(_: StreamUsage): AudioEffectInfoArray { [] }
     /**
      * Listens for audio renderer change events. When there is any audio renderer change,
      * registered clients will receive the callback.
@@ -2070,7 +2090,7 @@ public class AudioStreamManager {
         syscap: "SystemCapability.Multimedia.Audio.Renderer",
         throwexception: true
     ]
-    public func isActiveSync(_: AudioVolumeType): Bool { throw Exception("Unimplemented") }
+    public func isActiveSync(_: AudioVolumeType): Bool { false }
 }
 
 
@@ -2090,7 +2110,7 @@ public class AudioStreamManager {
     syscap: "SystemCapability.Multimedia.Audio.Volume"
 ]
 public class AudioVolumeManager {
-    private init() {}
+    init() {}
 
     /**
      * Obtains a VolumeGroupManager instance. This API returns the result synchronously.
@@ -2104,7 +2124,7 @@ public class AudioVolumeManager {
         syscap: "SystemCapability.Multimedia.Audio.Volume",
         throwexception: true
     ]
-    public func getVolumeGroupManagerSync(_: Int32): AudioVolumeGroupManager { throw Exception("Unimplemented") }
+    public func getVolumeGroupManagerSync(_: Int32): AudioVolumeGroupManager { AudioVolumeGroupManager() }
     /**
      * Subscribes to the system volume change event, which is triggered when the system volume is changed. This API uses
      * an asynchronous callback to return the result.
@@ -2149,7 +2169,7 @@ public class AudioVolumeManager {
     syscap: "SystemCapability.Multimedia.Audio.Volume"
 ]
 public class AudioVolumeGroupManager {
-    private init() {}
+    init() {}
 
     /**
      * Obtains the volume level of a stream. This API returns the result synchronously.
@@ -2167,7 +2187,7 @@ public class AudioVolumeGroupManager {
         syscap: "SystemCapability.Multimedia.Audio.Volume",
         throwexception: true
     ]
-    public func getVolumeSync(_: AudioVolumeType): Int32 { throw Exception("Unimplemented") }
+    public func getVolumeSync(_: AudioVolumeType): Int32 { 0 }
     /**
      * Obtains the minimum volume level of a stream. This API returns the result synchronously.
      *
@@ -2180,7 +2200,7 @@ public class AudioVolumeGroupManager {
         syscap: "SystemCapability.Multimedia.Audio.Volume",
         throwexception: true
     ]
-    public func getMinVolumeSync(_: AudioVolumeType): Int32 { throw Exception("Unimplemented") }
+    public func getMinVolumeSync(_: AudioVolumeType): Int32 { 0 }
     /**
      * Obtains the maximum volume level of a stream. This API returns the result synchronously.
      *
@@ -2193,7 +2213,7 @@ public class AudioVolumeGroupManager {
         syscap: "SystemCapability.Multimedia.Audio.Volume",
         throwexception: true
     ]
-    public func getMaxVolumeSync(_: AudioVolumeType): Int32 { throw Exception("Unimplemented") }
+    public func getMaxVolumeSync(_: AudioVolumeType): Int32 { 0 }
     /**
      * Listens for ringer mode change events. This method uses a callback to get ringer mode changes.
      *
@@ -2287,7 +2307,7 @@ public class AudioVolumeGroupManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Volume"
     ]
-    public func getRingerModeSync(): AudioRingMode { throw Exception("Unimplemented") }
+    public func getRingerModeSync(): AudioRingMode { AudioRingMode.RingerModeNormal }
     /**
      * Checks whether the microphone is muted. This API returns the result synchronously.
      *
@@ -2297,7 +2317,7 @@ public class AudioVolumeGroupManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Volume"
     ]
-    public func isMicrophoneMuteSync(): Bool { throw Exception("Unimplemented") }
+    public func isMicrophoneMuteSync(): Bool { false }
     /**
      * Checks whether a stream is muted. This API returns the result synchronously.
      *
@@ -2310,7 +2330,7 @@ public class AudioVolumeGroupManager {
         syscap: "SystemCapability.Multimedia.Audio.Volume",
         throwexception: true
     ]
-    public func isMuteSync(_: AudioVolumeType): Bool { throw Exception("Unimplemented") }
+    public func isMuteSync(_: AudioVolumeType): Bool { false }
     /**
      * Checks whether the fixed volume mode is enabled. When the fixed volume mode is enabled, the volume cannot be
      * adjusted. This API returns the result synchronously.
@@ -2322,7 +2342,7 @@ public class AudioVolumeGroupManager {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Volume"
     ]
-    public func isVolumeUnadjustable(): Bool { throw Exception("Unimplemented") }
+    public func isVolumeUnadjustable(): Bool { false }
     /**
      * Obtains the volume gain. This API returns the result synchronously.
      *
@@ -2337,7 +2357,7 @@ public class AudioVolumeGroupManager {
         syscap: "SystemCapability.Multimedia.Audio.Volume",
         throwexception: true
     ]
-    public func getSystemVolumeInDbSync(_: AudioVolumeType, _: Int32, _: DeviceType): Float32 { throw Exception("Unimplemented") }
+    public func getSystemVolumeInDbSync(_: AudioVolumeType, _: Int32, _: DeviceType): Float32 { 0.0 }
 }
 
 
@@ -2361,7 +2381,7 @@ public class DeviceChangeAction {
     ]
     public mut prop deviceDescriptors: AudioDeviceDescriptors {
         get() {
-            throw Exception("Unimplemented")
+            return []
         }
         set(_) {}
     }
@@ -2374,7 +2394,7 @@ public class DeviceChangeAction {
     ]
     public mut prop deviceChangeType: DeviceChangeType {
         get() {
-            throw Exception("Unimplemented")
+            return DeviceChangeType.Disconnect
         }
         set(_) {}
     }
@@ -2400,7 +2420,7 @@ public class InterruptEvent {
     ]
     public mut prop forceType: InterruptForceType {
         get() {
-            throw Exception("Unimplemented")
+            return InterruptForceType.InterruptShare
         }
         set(_) {}
     }
@@ -2413,7 +2433,7 @@ public class InterruptEvent {
     ]
     public mut prop eventType: InterruptType {
         get() {
-            throw Exception("Unimplemented")
+            return InterruptType.InterruptTypeEnd
         }
         set(_) {}
     }
@@ -2426,7 +2446,7 @@ public class InterruptEvent {
     ]
     public mut prop hintType: InterruptHint {
         get() {
-            throw Exception("Unimplemented")
+            return InterruptHint.InterruptHintNone
         }
         set(_) {}
     }
@@ -2452,7 +2472,7 @@ public class MicStateChangeEvent {
     ]
     public mut prop mute: Bool {
         get() {
-            throw Exception("Unimplemented")
+            return false
         }
         set(_) {}
     }
@@ -2478,7 +2498,7 @@ public class VolumeEvent {
     ]
     public mut prop volumeType: AudioVolumeType {
         get() {
-            throw Exception("Unimplemented")
+            return AudioVolumeType.Media
         }
         set(_) {}
     }
@@ -2491,7 +2511,7 @@ public class VolumeEvent {
     ]
     public mut prop volume: Int32 {
         get() {
-            throw Exception("Unimplemented")
+            return 0
         }
         set(_) {}
     }
@@ -2504,12 +2524,17 @@ public class VolumeEvent {
     ]
     public mut prop updateUi: Bool {
         get() {
-            throw Exception("Unimplemented")
+            return false
         }
         set(_) {}
     }
 }
 
+
+private func createMockStreamInfo(): AudioStreamInfo {
+    AudioStreamInfo(AudioChannel.Channel1, AudioEncodingType.EncodingTypeRaw, AudioSampleFormat.SampleFormatS16le,
+        AudioSamplingRate.SampleRate48000)
+}
 
 /**
  * Defines an AudioCapturerChangeInfo array, which is read-only.
@@ -2574,7 +2599,7 @@ public const DEFAULT_VOLUME_GROUP_ID: Int32 = 1
     since: "26.1.0",
     syscap: "SystemCapability.Multimedia.Audio.Core"
 ]
-public func getAudioManager(): AudioManager { throw Exception("Unimplemented") }
+public func getAudioManager(): AudioManager { AudioManager() }
 
 /**
  * Creates an AudioCapturer instance. This API uses an asynchronous callback to return the result.
@@ -2582,14 +2607,16 @@ public func getAudioManager(): AudioManager { throw Exception("Unimplemented") }
  * @param { AudioCapturerOptions } options - Capturer configurations.
  * @param { AsyncCallback<AudioCapturer> } callback - Callback used to return the result. If the operation is
  *     successful, **err** is **undefined** and **data** is the AudioCapturer instance obtained; otherwise, **err** is
- *     an error object. If the operation fails, an error object with one of the following error codes is returned:<br>
- *     Error code 6800301: indicates a parameter verification exception, permission verification exception, or system
- *     processing exception. For details, see system logs.<br>Error code 6800101: indicates that a mandatory parameter
- *     is null or the parameter type is incorrect.
+ *     an error object.
+ * @throws { BusinessException } 6800101 - Thrown before scheduling the callback if the stream uses
+ *     AudioSampleFormat.SampleFormatInvalid.
+ * @throws { BusinessException } 6800301 - Reported through the callback if native capturer creation fails because of
+ *     invalid audio configuration, a permission check failure, or a system error.
  */
 @!APILevel[
     since: "26.1.0",
-    syscap: "SystemCapability.Multimedia.Audio.Capturer"
+    syscap: "SystemCapability.Multimedia.Audio.Capturer",
+    throwexception: true
 ]
 public func createAudioCapturer(_: AudioCapturerOptions, _: AsyncCallback<AudioCapturer>): Unit {}
 
@@ -2616,9 +2643,13 @@ public func createAudioCapturer(_: AudioCapturerOptions, _: AsyncCallback<AudioC
  * @param { AsyncCallback<AudioRenderer> } callback - Callback used to return the result. If the operation is
  *     successful, **err** is **undefined** and **data** is the AudioRenderer instance obtained; otherwise, **err** is
  *     an error object.
+ * @throws { BusinessException } 6800101 - Thrown before scheduling the callback if the stream uses
+ *     AudioSampleFormat.SampleFormatInvalid.
+ * @throws { BusinessException } 6800301 - Reported through the callback if native renderer creation fails.
  */
 @!APILevel[
     since: "26.1.0",
-    syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    syscap: "SystemCapability.Multimedia.Audio.Renderer",
+    throwexception: true
 ]
 public func createAudioRenderer(_: AudioRendererOptions, _: AsyncCallback<AudioRenderer>): Unit {}

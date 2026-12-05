@@ -19,6 +19,7 @@ package ohos.multimedia.audio
 
 import std.collection.{ArrayList, HashMap}
 import std.sync.Mutex
+import ohos.array_buffer.ArrayBuffer
 import ohos.labels.APILevel
 import ohos.business_exception.{BusinessException, AsyncCallback}
 import ohos.callback_invoke.{Callback1Argument, Callback1ArgumentWithReturn, CallbackObject}
@@ -144,10 +145,12 @@ public class AudioRenderer {
      * @param { AsyncCallback<AudioEffectMode> } callback - Callback used to return the result. If the operation is
      *     successful, **err** is **undefined** and **data** is the audio effect mode obtained; otherwise, **err** is an
      *     error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the renderer instance is unavailable.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func getAudioEffectMode(callback: AsyncCallback<AudioEffectMode>): Unit {
         var errorCode = SUCCESS_CODE
@@ -186,13 +189,14 @@ public class AudioRenderer {
      * Starts this audio renderer. This API uses an asynchronous callback to return the result.
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
-     *     **err** is **undefined**; otherwise, **err** is an error object. If the operation fails, an error object with
-     *     one of the following error codes is returned:<br>Error code 6800301: indicates abnormal status, focus
-     *     preemption failure, and abnormal system processing. For details, see system logs.
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if starting the audio renderer fails due to
+     *     a state error, focus preemption failure, or a system error. See the system logs for details.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func start(callback: AsyncCallback<Unit>): Unit {
         var errorCode = SUCCESS_CODE
@@ -236,10 +240,12 @@ public class AudioRenderer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if draining the renderer buffer fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func drain(callback: AsyncCallback<Unit>): Unit {
         var errorCode = SUCCESS_CODE
@@ -272,10 +278,12 @@ public class AudioRenderer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer cannot be paused.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func pause(callback: AsyncCallback<Unit>): Unit {
         var errorCode = SUCCESS_CODE
@@ -288,10 +296,12 @@ public class AudioRenderer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer cannot be stopped.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func stop(callback: AsyncCallback<Unit>): Unit {
         var errorCode = SUCCESS_CODE
@@ -304,10 +314,12 @@ public class AudioRenderer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer cannot be released.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func release(callback: AsyncCallback<Unit>): Unit {
         var errorCode = SUCCESS_CODE
@@ -393,10 +405,15 @@ public class AudioRenderer {
      * @param { Float64 } volume - Volume to set, which is in the range [0.0, 1.0].
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800104 - Reported through the callback if the volume is less than 0.0 or greater
+     *     than 1.0.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer cannot set the
+     *     volume.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func setVolume(volume: Float64, callback: AsyncCallback<Unit>): Unit {
         var errorCode = SUCCESS_CODE
@@ -893,7 +910,8 @@ public class AudioRenderer {
             if (callbacks.size == 0) {
                 return invalid
             }
-            let value = unsafe { cArr2cjArr<UInt8, Byte>(buffer.size, buffer.head, {i => i}) }
+            let bytes = unsafe { cArr2cjArr<UInt8, UInt8>(buffer.size, buffer.head, {i => i}) }
+            let value = ArrayBuffer(bytes)
             let result = audioRendererImpl.invokeWriteDataCallbacks(callbacks, value, invalid)
             if (result != invalid) {
                 audioRendererImpl.copyWriteData(buffer, value)
@@ -990,10 +1008,11 @@ class AudioRendererImpl <: RemoteDataLite {
     }
 
     func copyWriteData(buffer: CArrUI8, value: ArrayBuffer): Unit {
+        let bytes = value.getRawData()
         unsafe {
             var i = 0
-            while (i < value.size && i < buffer.size) {
-                buffer.head.write(i, value[i])
+            while (i < bytes.size && i < buffer.size) {
+                buffer.head.write(i, bytes[i])
                 i += 1
             }
         }
@@ -1212,23 +1231,26 @@ class AudioRendererOptionsImpl {
  * @param { AsyncCallback<AudioRenderer> } callback - Callback used to return the result. If the operation is
  *     successful, **err** is **undefined** and **data** is the AudioRenderer instance obtained; otherwise, **err** is
  *     an error object.
+ * @throws { BusinessException } 6800101 - Thrown before scheduling the callback if the stream uses
+ *     AudioSampleFormat.SampleFormatInvalid.
+ * @throws { BusinessException } 6800301 - Reported through the callback if native renderer creation fails.
  */
 @!APILevel[
     since: "26.1.0",
-    syscap: "SystemCapability.Multimedia.Audio.Renderer"
+    syscap: "SystemCapability.Multimedia.Audio.Renderer",
+    throwexception: true
 ]
 public func createAudioRenderer(options: AudioRendererOptions, callback: AsyncCallback<AudioRenderer>): Unit {
-    var errorCode = SUCCESS_CODE
-    let createOption = CAudioRendererOptions(options.rendererInfo.toCAudioRendererInfo(),
-        options.streamInfo.toCAudioStreamInfo(), options.privacyType.getValue())
-    let instanceId: Int64
-    unsafe { instanceId = FfiMMACreateAudioRenderer(createOption, inout errorCode) }
-    let code = errorCode
+    // Box the native options so spawn can capture the snapshot.
+    let createOption = Box(CAudioRendererOptions(options.rendererInfo.toCAudioRendererInfo(),
+        options.streamInfo.toCAudioStreamInfo(), options.privacyType.getValue()))
     spawn {
-        if (code == SUCCESS_CODE) {
+        var errorCode = SUCCESS_CODE
+        let instanceId = unsafe { FfiMMACreateAudioRenderer(createOption.value, inout errorCode) }
+        if (errorCode == SUCCESS_CODE) {
             callback(None, Some(AudioRenderer(instanceId)))
         } else {
-            callback(Some(BusinessException(code, getErrorMsg(code))), None)
+            callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
         }
     }
 }

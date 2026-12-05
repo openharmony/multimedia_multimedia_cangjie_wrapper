@@ -17,6 +17,7 @@
 
 package ohos.multimedia.audio
 
+import ohos.array_buffer.ArrayBuffer
 import ohos.labels.APILevel
 import ohos.callback_invoke.{Callback1Argument, CallbackObject}
 import ohos.business_exception.{BusinessException, AsyncCallback}
@@ -138,13 +139,14 @@ public class AudioCapturer {
      * result.
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
-     *     **err** is **undefined**; otherwise, **err** is an error object. If the operation fails, an error object with
-     *     the following error code is returned:<br>Error code 6800301: indicates abnormal status, focus preemption
-     *     failure, and abnormal system processing. For details, see system logs.
+     *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if starting the audio capturer fails due to
+     *     a state error, focus preemption failure, or a system error. See the system logs for details.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func start(callback: AsyncCallback<Unit>): Unit {
         let errCode = unsafe {
@@ -189,10 +191,12 @@ public class AudioCapturer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio capturer cannot be stopped.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func stop(callback: AsyncCallback<Unit>): Unit {
         let errCode = unsafe {
@@ -214,10 +218,12 @@ public class AudioCapturer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio capturer cannot be released.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func release(callback: AsyncCallback<Unit>): Unit {
         let errCode = unsafe {
@@ -514,7 +520,10 @@ public class AudioCapturer {
     ]
     public func onReadData(callback: Callback1Argument<ArrayBuffer>): Unit {
         commonSubscribe1Arg(CAPTURER_CALLBACK_READ_DATA, callback, false, INVALID_FRAME) {
-            event: CArrUI8 => unsafe { cArr2cjArr<UInt8, Byte>(event.size, event.head, {i => i}) }}
+            event: CArrUI8 =>
+                let bytes = unsafe { cArr2cjArr<UInt8, UInt8>(event.size, event.head, {i => i}) }
+                ArrayBuffer(bytes)
+        }
     }
 
     /**
@@ -824,25 +833,23 @@ class AudioCapturerOptionsImpl {
  * @param { AudioCapturerOptions } options - Capturer configurations.
  * @param { AsyncCallback<AudioCapturer> } callback - Callback used to return the result. If the operation is
  *     successful, **err** is **undefined** and **data** is the AudioCapturer instance obtained; otherwise, **err** is
- *     an error object. If the operation fails, an error object with one of the following error codes is returned:<br>
- *     Error code 6800301: indicates a parameter verification exception, permission verification exception, or system
- *     processing exception. For details, see system logs.<br>Error code 6800101: indicates that a mandatory parameter
- *     is null or the parameter type is incorrect.
+ *     an error object.
+ * @throws { BusinessException } 6800101 - Thrown before scheduling the callback if the stream uses
+ *     AudioSampleFormat.SampleFormatInvalid.
+ * @throws { BusinessException } 6800301 - Reported through the callback if native capturer creation fails because of
+ *     invalid audio configuration, a permission check failure, or a system error.
  */
 @!APILevel[
     since: "26.1.0",
-    syscap: "SystemCapability.Multimedia.Audio.Capturer"
+    syscap: "SystemCapability.Multimedia.Audio.Capturer",
+    throwexception: true
 ]
 public func createAudioCapturer(options: AudioCapturerOptions, callback: AsyncCallback<AudioCapturer>): Unit {
-    let cOptions = options.toCAudioCapturerOptions()
-    let id: Int64
-    let errorCode: Int32
-    unsafe {
-        var error = SUCCESS_CODE
-        id = FfiMMACreateAudioCapturer(cOptions, inout error)
-        errorCode = error
-    }
+    // Box the native options so spawn can capture the snapshot.
+    let cOptions = Box(options.toCAudioCapturerOptions())
     spawn {
+        var errorCode = SUCCESS_CODE
+        let id = unsafe { FfiMMACreateAudioCapturer(cOptions.value, inout errorCode) }
         if (errorCode == SUCCESS_CODE) {
             callback(None, Some(AudioCapturer(id)))
         } else {
