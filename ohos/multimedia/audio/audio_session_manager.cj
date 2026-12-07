@@ -195,12 +195,10 @@ public class AudioSessionManager {
      *
      * @param { Callback1Argument<AudioSessionDeactivatedEvent> } [callback] - Callback invoked for
      *     the audio session deactivated event. [since 23]
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Core",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Core"
     ]
     public func offAudioSessionDeactivated(callback!: ?Callback1Argument<AudioSessionDeactivatedEvent> = None): Unit {
         synchronized(audioSessionManagerImpl.callbackMutex) {
@@ -256,12 +254,10 @@ public class AudioSessionManager {
      * Unsubscribes to available device change events.
      *
      * @param { Callback1Argument<DeviceChangeAction> } [callback] - Callback used in subscribe.
-     * @throws { BusinessException } 6800301 - System error. An unexpected error occurred in audio system.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Device",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public func offAvailableDeviceChange(callback!: ?Callback1Argument<DeviceChangeAction> = None): Unit {
         synchronized(audioSessionManagerImpl.callbackMutex) {

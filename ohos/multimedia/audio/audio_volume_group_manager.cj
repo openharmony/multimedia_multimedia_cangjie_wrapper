@@ -87,12 +87,10 @@ public class AudioVolumeGroupManager {
      * Unsubscribes to the ringer mode state change events.
      *
      * @param { Callback1Argument<AudioRingMode> } [callback] - Callback used to get the updated ringer mode.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Volume"
     ]
     public func offRingerModeChange(callback!: ?Callback1Argument<AudioRingMode> = None): Unit {
         synchronized(audioVolumeGroupManagerImpl.callbackMutex) {
@@ -147,12 +145,10 @@ public class AudioVolumeGroupManager {
      *
      * @param { Callback1Argument<MicStateChangeEvent> } [callback] - Callback used to get the system microphone state change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Volume"
     ]
     public func offMicStateChange(callback!: ?Callback1Argument<MicStateChangeEvent> = None): Unit {
         synchronized(audioVolumeGroupManagerImpl.callbackMutex) {

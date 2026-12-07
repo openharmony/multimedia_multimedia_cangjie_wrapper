@@ -399,12 +399,10 @@ public class AudioCapturer {
      * Unsubscribes audio state change event callback.
      *
      * @param { Callback1Argument<AudioState> } [callback] - Callback used to listen for the audio state change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
     public func offStateChange(callback!: ?Callback1Argument<AudioState> = None): Unit {
         commonUnsubscribe(CAPTURER_CALLBACK_STATE_CHANGE, callback)
@@ -431,12 +429,10 @@ public class AudioCapturer {
      * Unsubscribes from the audio interruption event. This API uses an asynchronous callback to return the result.
      *
      * @param { Callback1Argument<InterruptEvent> } [callback] - Callback used to return the event information.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Interrupt",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Interrupt"
     ]
     public func offAudioInterrupt(callback!: ?Callback1Argument<InterruptEvent> = None): Unit {
         commonUnsubscribe(CAPTURER_CALLBACK_AUDIO_INTERRUPT, callback)
@@ -463,12 +459,10 @@ public class AudioCapturer {
      * Unsubscribes input device change event callback.
      *
      * @param { Callback1Argument<AudioDeviceDescriptors> } [callback] - Callback used in subscribe.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Device",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public func offInputDeviceChange(callback!: ?Callback1Argument<AudioDeviceDescriptors> = None): Unit {
         commonUnsubscribe(CAPTURER_CALLBACK_INPUT_DEVICE_CHANGE, callback)
@@ -495,12 +489,10 @@ public class AudioCapturer {
      * Unsubscribes audio capturer info change event callback.
      *
      * @param { Callback1Argument<AudioCapturerChangeInfo> } [callback] - Callback used in subscribe.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
     public func offAudioCapturerChange(callback!: ?Callback1Argument<AudioCapturerChangeInfo> = None): Unit {
         commonUnsubscribe(CAPTURER_CALLBACK_AUDIO_CAPTURER_CHANGE, callback)
@@ -530,12 +522,10 @@ public class AudioCapturer {
      * Unsubscribes from the audio data read event.
      *
      * @param { Callback1Argument<ArrayBuffer> } [callback] - Callback used in subscribe.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
     public func offReadData(callback!: ?Callback1Argument<ArrayBuffer> = None): Unit {
         commonUnsubscribe(CAPTURER_CALLBACK_READ_DATA, callback)

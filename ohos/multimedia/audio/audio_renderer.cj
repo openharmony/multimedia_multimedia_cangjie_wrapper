@@ -630,12 +630,10 @@ public class AudioRenderer {
      * Unsubscribes audio interrupt events.
      *
      * @param { Callback1Argument<InterruptEvent> } [callback] - Callback used to listen for interrupt callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Interrupt",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Interrupt"
     ]
     public func offAudioInterrupt(callback!: ?Callback1Argument<InterruptEvent> = None): Unit {
         off(AudioRendererCallbackType.AR_AUDIO_INTERRUPT, callback)
@@ -717,12 +715,10 @@ public class AudioRenderer {
      * Unsubscribes audio state change event callback.
      *
      * @param { Callback1Argument<AudioState> } [callback] - Callback invoked when state change.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
     public func offStateChange(callback!: ?Callback1Argument<AudioState> = None): Unit {
         off(AudioRendererCallbackType.AR_STATE_CHANGE, callback)
@@ -768,12 +764,10 @@ public class AudioRenderer {
      * Unsubscribes output device change event callback.
      *
      * @param { Callback1Argument<AudioDeviceDescriptors> } [callback] - Callback used in subscribe.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Device",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public func offOutputDeviceChange(callback!: ?Callback1Argument<AudioDeviceDescriptors> = None): Unit {
         off(AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE, callback)
@@ -783,12 +777,10 @@ public class AudioRenderer {
      * Unsubscribes output device change event callback.
      *
      * @param { Callback1Argument<AudioStreamDeviceChangeInfo> } [callback] - Callback used in subscribe.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Device",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public func offOutputDeviceChangeWithInfo(callback!: ?Callback1Argument<AudioStreamDeviceChangeInfo> = None): Unit {
         off(AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE_WITH_INFO, callback)
@@ -825,12 +817,10 @@ public class AudioRenderer {
      * Unsubscribes from the audio data write event.
      *
      * @param { AudioRendererWriteDataCallback } [callback] - Audio renderer write data callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
     public func offWriteData(callback!: ?AudioRendererWriteDataCallback = None): Unit {
         off(AudioRendererCallbackType.AR_WRITE_DATA, callback)

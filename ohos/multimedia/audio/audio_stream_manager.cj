@@ -152,12 +152,10 @@ public class AudioStreamManager {
      *
      * @param { Callback1Argument<AudioRendererChangeInfoArray> } [callback] - Callback invoked for the audio renderer change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
     public func offAudioRendererChange(callback!: ?Callback1Argument<AudioRendererChangeInfoArray> = None): Unit {
         synchronized(audioStreamManagerImpl.rendererChangeMutex) {
@@ -210,12 +208,10 @@ public class AudioStreamManager {
      *
      * @param { Callback1Argument<AudioCapturerChangeInfoArray> } [callback] - Callback invoked for the audio capturer change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
     public func offAudioCapturerChange(callback!: ?Callback1Argument<AudioCapturerChangeInfoArray> = None): Unit {
         synchronized(audioStreamManagerImpl.capturerChangeMutex) {

@@ -106,12 +106,10 @@ public class AudioRoutingManager {
      * UnSubscribes to device change events.
      *
      * @param { Callback1Argument<DeviceChangeAction> } [callback] - Callback used to obtain the device update details.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Device",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public func offDeviceChange(callback!: ?Callback1Argument<DeviceChangeAction> = None): Unit {
         synchronized(audioRoutingManagerImpl.deviceChangeMutex) {
@@ -161,12 +159,10 @@ public class AudioRoutingManager {
      * UnSubscribes to available device change events.
      *
      * @param { Callback1Argument<DeviceChangeAction> } [callback] - Callback used to obtain the device update details.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Device",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public func offAvailableDeviceChange(callback!: ?Callback1Argument<DeviceChangeAction> = None): Unit {
         synchronized(audioRoutingManagerImpl.availableDeviceChangeMutex) {
@@ -213,12 +209,10 @@ public class AudioRoutingManager {
      *
      * @param { Callback1Argument<AudioDeviceDescriptors> } [callback] - Callback used to obtain
      *     the changed prefer devices in subscribe.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Device",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public func offPreferOutputDeviceChangeForRendererInfo(callback!: ?Callback1Argument<AudioDeviceDescriptors> = None): Unit {
         synchronized(audioRoutingManagerImpl.preferOutputDeviceChangeMutex) {
@@ -338,12 +332,10 @@ public class AudioRoutingManager {
      *
      * @param { Callback1Argument<AudioDeviceDescriptors> } [callback] - Callback used to obtain
      *     the changed preferred devices in subscribe.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Device",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public func offPreferredInputDeviceChangeForCapturerInfo(callback!: ?Callback1Argument<AudioDeviceDescriptors> = None): Unit {
         synchronized(audioRoutingManagerImpl.preferredInputDeviceChangeMutex) {
