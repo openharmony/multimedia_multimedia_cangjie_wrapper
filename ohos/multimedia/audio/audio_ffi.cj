@@ -202,7 +202,8 @@ foreign {
 
     func FfiMMAARSetDefaultOutputDevice(id: Int64, deviceType: Int32, errorCode: CPointer<Int32>): Unit
 
-    func FfiMMAAROnWithFrame(id: Int64, callbackType: Int32, callbackId: Int64, frame: Int64, errCode: CPointer<Int32>): Unit
+    func FfiMMAARSubscribeFrame(id: Int64, callbackType: Int32, callbackId: Int64, frame: Int64): Int32
+    func FfiMMAARUnsubscribeFrame(id: Int64, callbackType: Int32): Unit
 
     func FfiMMAAROn(id: Int64, callbackType: Int32, callbackId: Int64, errCode: CPointer<Int32>): Unit
 

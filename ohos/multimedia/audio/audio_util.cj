@@ -18,15 +18,17 @@
 package ohos.multimedia.audio
 
 import std.collection.{ArrayList, HashMap}
+import std.sync.Mutex
 import ohos.ffi.*
 import ohos.hilog.HilogChannel
-import ohos.callback_invoke.CallbackObject
+import ohos.callback_invoke.{Callback1Argument, CallbackObject}
 import ohos.business_exception.{BusinessException, getUniversalErrorMsg}
 
 const LOG_CORE: UInt32 = 3
 const LOG_TAG_DOMAIN_ID_AUDIO: UInt32 = 0xD002B12
 let AUDIO_LOG = HilogChannel(LOG_CORE, LOG_TAG_DOMAIN_ID_AUDIO, "multimedia audio")
 
+const ERR_INPUT_INVALID: Int32 = 401
 const ERR_INVALID_PARAM: Int32 = 6800101
 const ERR_NO_MEMORY: Int32 = 6800102
 const ERR_ILLEGAL_STATE: Int32 = 6800103
@@ -270,4 +272,55 @@ func indexOfCallback(callbacks: ArrayList<CallbackObject>, callback: CallbackObj
         }
     }
     return -1
+}
+
+private class AudioFrameRegistration {
+    let callback: Callback1Argument<Int64>
+
+    init(callback: Callback1Argument<Int64>) {
+        this.callback = callback
+    }
+}
+
+class AudioFrameSubscription {
+    private let mutex = Mutex()
+    private var registration: ?AudioFrameRegistration = None
+
+    func register(callback: Callback1Argument<Int64>, replaceExisting: Bool, subscribe: (Int64) -> Unit): Bool {
+        synchronized(mutex) {
+            if (!replaceExisting && registration.isSome()) {
+                return false
+            }
+            let next = AudioFrameRegistration(callback)
+            let param = Callback1Param<Int64, Unit>({frame => dispatch(next, frame)})
+            // Native frame callbacks are posted asynchronously, so dispatch can wait for registration to finish.
+            subscribe(param.getID())
+            registration = Some(next)
+            true
+        }
+    }
+
+    func unregister(callback: ?Callback1Argument<Int64>, unsubscribe: () -> Unit): Unit {
+        synchronized(mutex) {
+            let current = registration ?? return ()
+            if (let Some(target) <- callback && !refEq(target, current.callback)) {
+                return
+            }
+            unsubscribe()
+            registration = None
+        }
+    }
+
+    private func dispatch(source: AudioFrameRegistration, frame: Int64): Unit {
+        let isCurrent = synchronized(mutex) {
+            if (let Some(current) <- registration) {
+                refEq(current, source)
+            } else {
+                false
+            }
+        }
+        if (isCurrent) {
+            source.callback.invoke(None, frame)
+        }
+    }
 }

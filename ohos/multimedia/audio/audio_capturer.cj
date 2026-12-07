@@ -326,16 +326,25 @@ public class AudioCapturer {
     /**
      * Subscribes to mark reached events. When the number of frames captured reaches the value of the frame parameter,
      * the callback is invoked.
+     * A new registration replaces the previous callback and frame position.
      *
      * @param { Int64 } frame - Number of frames to trigger the event. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
+     * @throws { BusinessException } 6800101 - The frame value must be greater than 0.
+     * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func onMarkReach(frame: Int64, callback: Callback1Argument<Int64>): Unit {
-        commonSubscribe1Arg(CAPTURER_CALLBACK_MARK_REACH, callback, true, frame) {param: Int64 => param}
+        if (frame <= 0) {
+            checkRet(ERR_INVALID_PARAM, "[AudioCapturer] onMarkReach:")
+        }
+        audioCapturerImpl.markSubscription.register(callback, true) { callbackId =>
+            subscribe(CAPTURER_CALLBACK_MARK_REACH, frame, callbackId)
+        }
     }
 
     /**
@@ -348,22 +357,41 @@ public class AudioCapturer {
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
     public func offMarkReach(callback!: ?Callback1Argument<Int64> = None): Unit {
-        commonUnsubscribe(CAPTURER_CALLBACK_MARK_REACH, callback)
+        audioCapturerImpl.markSubscription.unregister(callback) { =>
+            var errorCode = SUCCESS_CODE
+            unsafe { FfiMMAAudioCapturerOff(getID(), CAPTURER_CALLBACK_MARK_REACH, inout errorCode) }
+            if (errorCode != SUCCESS_CODE) {
+                AUDIO_LOG.error("AudioCapturer failed to unregister mark callback: ${errorCode}")
+            }
+        }
     }
 
     /**
      * Subscribes to period reached events. When the period of frame capturing reaches the value of frame parameter,
      * the callback is invoked.
+     * Unsubscribe before registering another callback.
      *
      * @param { Int64 } frame - Period during which frame capturing is listened. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
+     * @throws { BusinessException } 6800101 - The frame value must be greater than 0.
+     * @throws { BusinessException } 6800103 - A period reached callback is already registered.
+     * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func onPeriodReach(frame: Int64, callback: Callback1Argument<Int64>): Unit {
-        commonSubscribe1Arg(CAPTURER_CALLBACK_PERIOD_REACH, callback, true, frame) {param: Int64 => param}
+        if (frame <= 0) {
+            checkRet(ERR_INVALID_PARAM, "[AudioCapturer] onPeriodReach:")
+        }
+        let registered = audioCapturerImpl.periodSubscription.register(callback, false) { callbackId =>
+            subscribe(CAPTURER_CALLBACK_PERIOD_REACH, frame, callbackId)
+        }
+        if (!registered) {
+            checkRet(ERR_ILLEGAL_STATE, "[AudioCapturer] onPeriodReach:")
+        }
     }
 
     /**
@@ -376,7 +404,13 @@ public class AudioCapturer {
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
     public func offPeriodReach(callback!: ?Callback1Argument<Int64> = None): Unit {
-        commonUnsubscribe(CAPTURER_CALLBACK_PERIOD_REACH, callback)
+        audioCapturerImpl.periodSubscription.unregister(callback) { =>
+            var errorCode = SUCCESS_CODE
+            unsafe { FfiMMAAudioCapturerOff(getID(), CAPTURER_CALLBACK_PERIOD_REACH, inout errorCode) }
+            if (errorCode != SUCCESS_CODE) {
+                AUDIO_LOG.error("AudioCapturer failed to unregister period callback: ${errorCode}")
+            }
+        }
     }
 
     /**
@@ -389,7 +423,7 @@ public class AudioCapturer {
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
     public func onStateChange(callback: Callback1Argument<AudioState>): Unit {
-        commonSubscribe1Arg(CAPTURER_CALLBACK_STATE_CHANGE, callback, false, INVALID_FRAME) {state: Int32 =>
+        commonSubscribe1Arg(CAPTURER_CALLBACK_STATE_CHANGE, callback) {state: Int32 =>
             AudioState.parse(state)}
     }
 
@@ -419,7 +453,7 @@ public class AudioCapturer {
         throwexception: true
     ]
     public func onAudioInterrupt(callback: Callback1Argument<InterruptEvent>): Unit {
-        commonSubscribe1Arg(CAPTURER_CALLBACK_AUDIO_INTERRUPT, callback, false, INVALID_FRAME) {
+        commonSubscribe1Arg(CAPTURER_CALLBACK_AUDIO_INTERRUPT, callback) {
             event: CInterruptEvent => event.toInterruptEvent()}
     }
 
@@ -449,7 +483,7 @@ public class AudioCapturer {
         throwexception: true
     ]
     public func onInputDeviceChange(callback: Callback1Argument<AudioDeviceDescriptors>): Unit {
-        commonSubscribe1Arg(CAPTURER_CALLBACK_INPUT_DEVICE_CHANGE, callback, false, INVALID_FRAME) {
+        commonSubscribe1Arg(CAPTURER_CALLBACK_INPUT_DEVICE_CHANGE, callback) {
             devices: CArrDeviceDescriptor => devices.toAudioDeviceDescriptors()}
     }
 
@@ -479,7 +513,7 @@ public class AudioCapturer {
         throwexception: true
     ]
     public func onAudioCapturerChange(callback: Callback1Argument<AudioCapturerChangeInfo>): Unit {
-        commonSubscribe1Arg(CAPTURER_CALLBACK_AUDIO_CAPTURER_CHANGE, callback, false, INVALID_FRAME) {
+        commonSubscribe1Arg(CAPTURER_CALLBACK_AUDIO_CAPTURER_CHANGE, callback) {
             info: CAudioCapturerChangeInfo => AudioCapturerChangeInfo(info)}
     }
 
@@ -509,7 +543,7 @@ public class AudioCapturer {
         throwexception: true
     ]
     public func onReadData(callback: Callback1Argument<ArrayBuffer>): Unit {
-        commonSubscribe1Arg(CAPTURER_CALLBACK_READ_DATA, callback, false, INVALID_FRAME) {
+        commonSubscribe1Arg(CAPTURER_CALLBACK_READ_DATA, callback) {
             event: CArrUI8 =>
                 let bytes = unsafe { cArr2cjArr<UInt8, UInt8>(event.size, event.head, {i => i}) }
                 ArrayBuffer(bytes)
@@ -529,12 +563,8 @@ public class AudioCapturer {
         commonUnsubscribe(CAPTURER_CALLBACK_READ_DATA, callback)
     }
 
-    private func commonSubscribe1Arg<CT, T>(callbackType: Int32, callback: Callback1Argument<T>, hasFrame: Bool,
-        frame: Int64, ctor: (CT) -> T) where CT <: CType {
-        if (hasFrame) {
-            subscribeFrame<CT, T>(callbackType, callback, frame, ctor)
-            return
-        }
+    private func commonSubscribe1Arg<CT, T>(callbackType: Int32, callback: Callback1Argument<T>,
+        ctor: (CT) -> T) where CT <: CType {
         synchronized(audioCapturerImpl.mapMutex) {
             if (let Some(callbacks) <- audioCapturerImpl.callbackMap.get(callbackType)) {
                 addListener(callbacks, callback)
@@ -545,26 +575,6 @@ public class AudioCapturer {
             subscribe(callbackType, INVALID_FRAME, Callback1Param<CT, Unit>(wrapper).getID())
             callbacks.add(callback)
             audioCapturerImpl.callbackMap[callbackType] = callbacks
-        }
-    }
-
-    private func subscribeFrame<CT, T>(callbackType: Int32, callback: Callback1Argument<T>, frame: Int64,
-        ctor: (CT) -> T): Unit where CT <: CType {
-        synchronized(audioCapturerImpl.frameRegistrationMutex) {
-            synchronized(audioCapturerImpl.mapMutex) {
-                if (let Some(callbacks) <- audioCapturerImpl.callbackMap.get(callbackType)) {
-                    addListener(callbacks, callback)
-                    return
-                }
-            }
-            let callbacks = ArrayList<CallbackObject>()
-            // This list belongs to one native registration, including notifications already queued for it.
-            let wrapper = {ctype: CT => dispatchFrame<T>(callbacks, ctor(ctype))}
-            subscribe(callbackType, frame, Callback1Param<CT, Unit>(wrapper).getID())
-            synchronized(audioCapturerImpl.mapMutex) {
-                callbacks.add(callback)
-                audioCapturerImpl.callbackMap[callbackType] = callbacks
-            }
         }
     }
 
@@ -581,26 +591,8 @@ public class AudioCapturer {
     }
 
     private func commonUnsubscribe<C>(callbackType: Int32, callback: ?C): Unit where C <: CallbackObject {
-        if (callbackType != CAPTURER_CALLBACK_MARK_REACH && callbackType != CAPTURER_CALLBACK_PERIOD_REACH) {
-            // Retain the native subscription for the lifetime of this capturer.
-            removeListeners(callbackType, callback)
-            return
-        }
-        synchronized(audioCapturerImpl.frameRegistrationMutex) {
-            if (!removeListeners(callbackType, callback)) {
-                return
-            }
-            var errorCode = SUCCESS_CODE
-            unsafe { FfiMMAAudioCapturerOff(getID(), callbackType, inout errorCode) }
-            synchronized(audioCapturerImpl.mapMutex) {
-                audioCapturerImpl.callbackMap.remove(callbackType)
-            }
-        }
-    }
-
-    private func removeListeners<C>(callbackType: Int32, callback: ?C): Bool where C <: CallbackObject {
         synchronized(audioCapturerImpl.mapMutex) {
-            let callbacks = audioCapturerImpl.callbackMap.get(callbackType) ?? return false
+            let callbacks = audioCapturerImpl.callbackMap.get(callbackType) ?? return ()
             if (let Some(cb) <- callback) {
                 let idx = indexOfCallback(callbacks, cb)
                 if (idx >= 0) {
@@ -609,7 +601,6 @@ public class AudioCapturer {
             } else {
                 callbacks.clear()
             }
-            callbacks.size == 0
         }
     }
 
@@ -618,13 +609,6 @@ public class AudioCapturer {
             (audioCapturerImpl.callbackMap.get(callbackType) ?? ArrayList<CallbackObject>()).toArray()
         }
         invokeListeners<T>(callbacks, value)
-    }
-
-    private func dispatchFrame<T>(callbacks: ArrayList<CallbackObject>, value: T): Unit {
-        let listeners = synchronized(audioCapturerImpl.frameRegistrationMutex) {
-            synchronized(audioCapturerImpl.mapMutex) { callbacks.toArray() }
-        }
-        invokeListeners<T>(listeners, value)
     }
 
     private func invokeListeners<T>(callbacks: Array<CallbackObject>, value: T): Unit {
@@ -639,7 +623,8 @@ public class AudioCapturer {
 class AudioCapturerImpl <: RemoteDataLite {
     let isReleased = AtomicBool(false)
     let mapMutex = Mutex()
-    let frameRegistrationMutex = Mutex()
+    let markSubscription = AudioFrameSubscription()
+    let periodSubscription = AudioFrameSubscription()
     let callbackMap = HashMap<Int32, ArrayList<CallbackObject>>()
 
     init(instanceId: Int64) {

@@ -175,13 +175,17 @@ public class AudioCapturer {
     /**
      * Subscribes to mark reached events. When the number of frames captured reaches the value of the frame parameter,
      * the callback is invoked.
+     * A new registration replaces the previous callback and frame position.
      *
      * @param { Int64 } frame - Number of frames to trigger the event. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
+     * @throws { BusinessException } 6800101 - The frame value must be greater than 0.
+     * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func onMarkReach(_: Int64, _: Callback1Argument<Int64>): Unit {}
     /**
@@ -197,13 +201,18 @@ public class AudioCapturer {
     /**
      * Subscribes to period reached events. When the period of frame capturing reaches the value of frame parameter,
      * the callback is invoked.
+     * Unsubscribe before registering another callback.
      *
      * @param { Int64 } frame - Period during which frame capturing is listened. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
+     * @throws { BusinessException } 6800101 - The frame value must be greater than 0.
+     * @throws { BusinessException } 6800103 - A period reached callback is already registered.
+     * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func onPeriodReach(_: Int64, _: Callback1Argument<Int64>): Unit {}
     /**
@@ -1157,13 +1166,17 @@ public class AudioRenderer {
     /**
      * Subscribes to mark reached events. When the number of frames rendered reaches the value of the frame parameter,
      * the callback is invoked.
+     * A new registration replaces the previous callback and frame position.
      *
      * @param { Int64 } frame - Number of frames to trigger the event. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
+     * @throws { BusinessException } 401 - The frame value must be greater than 0.
+     * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func onMarkReach(_: Int64, _: Callback1Argument<Int64>): Unit {}
     /**
@@ -1179,13 +1192,16 @@ public class AudioRenderer {
     /**
      * Subscribes to period reached events. When the period of frame rendering reaches the value of frame parameter,
      * the callback is invoked.
+     * A nonpositive frame value is ignored. If already subscribed, the first callback and interval are kept.
      *
      * @param { Int64 } frame - Period during which frame rendering is listened. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
+     * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func onPeriodReach(_: Int64, _: Callback1Argument<Int64>): Unit {}
     /**

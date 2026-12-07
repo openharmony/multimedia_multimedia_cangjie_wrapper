@@ -643,8 +643,8 @@ public class AudioRenderer {
         throwexception: true
     ]
     public func onAudioInterrupt(callback: Callback1Argument<InterruptEvent>): Unit {
-        commonSubscribe<CInterruptEvent, InterruptEvent>(AudioRendererCallbackType.AR_AUDIO_INTERRUPT, callback, false,
-            INVALID_FRAME, {info: CInterruptEvent => info.toInterruptEvent()})
+        commonSubscribe<CInterruptEvent, InterruptEvent>(AudioRendererCallbackType.AR_AUDIO_INTERRUPT, callback,
+            {info: CInterruptEvent => info.toInterruptEvent()})
     }
 
     /**
@@ -663,17 +663,25 @@ public class AudioRenderer {
     /**
      * Subscribes to mark reached events. When the number of frames rendered reaches the value of the frame parameter,
      * the callback is invoked.
+     * A new registration replaces the previous callback and frame position.
      *
      * @param { Int64 } frame - Number of frames to trigger the event. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
+     * @throws { BusinessException } 401 - The frame value must be greater than 0.
+     * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func onMarkReach(frame: Int64, callback: Callback1Argument<Int64>): Unit {
-        commonSubscribe<Int64, Int64>(AudioRendererCallbackType.AR_MARK_REACH, callback, true, frame, {value: Int64 =>
-            value})
+        if (frame <= 0) {
+            checkRet(ERR_INPUT_INVALID, "[AudioRenderer] onMarkReach:")
+        }
+        audioRendererImpl.markSubscription.register(callback, true) { callbackId =>
+            registerWithFrame(AudioRendererCallbackType.AR_MARK_REACH, frame, callbackId)
+        }
     }
 
     /**
@@ -686,23 +694,36 @@ public class AudioRenderer {
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
     public func offMarkReach(callback!: ?Callback1Argument<Int64> = None): Unit {
-        off(AudioRendererCallbackType.AR_MARK_REACH, callback)
+        audioRendererImpl.markSubscription.unregister(callback) { =>
+            unsafe { FfiMMAARUnsubscribeFrame(getID(), AudioRendererCallbackType.AR_MARK_REACH.getValue()) }
+        }
     }
 
     /**
      * Subscribes to period reached events. When the period of frame rendering reaches the value of frame parameter,
      * the callback is invoked.
+     * A nonpositive frame value is ignored. If already subscribed, the first callback and interval are kept.
      *
      * @param { Int64 } frame - Period during which frame rendering is listened. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
+     * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func onPeriodReach(frame: Int64, callback: Callback1Argument<Int64>): Unit {
-        commonSubscribe<Int64, Int64>(AudioRendererCallbackType.AR_PERIOD_REACH, callback, true, frame, {value: Int64 =>
-            value})
+        if (frame <= 0) {
+            AUDIO_LOG.error("AudioRenderer onPeriodReach requires a positive frame count")
+            return
+        }
+        let registered = audioRendererImpl.periodSubscription.register(callback, false) { callbackId =>
+            registerWithFrame(AudioRendererCallbackType.AR_PERIOD_REACH, frame, callbackId)
+        }
+        if (!registered) {
+            AUDIO_LOG.debug("AudioRenderer periodReach is already subscribed")
+        }
     }
 
     /**
@@ -715,7 +736,9 @@ public class AudioRenderer {
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
     public func offPeriodReach(callback!: ?Callback1Argument<Int64> = None): Unit {
-        off(AudioRendererCallbackType.AR_PERIOD_REACH, callback)
+        audioRendererImpl.periodSubscription.unregister(callback) { =>
+            unsafe { FfiMMAARUnsubscribeFrame(getID(), AudioRendererCallbackType.AR_PERIOD_REACH.getValue()) }
+        }
     }
 
     /**
@@ -728,7 +751,7 @@ public class AudioRenderer {
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
     public func onStateChange(callback: Callback1Argument<AudioState>): Unit {
-        commonSubscribe<Int32, AudioState>(AudioRendererCallbackType.AR_STATE_CHANGE, callback, false, INVALID_FRAME,
+        commonSubscribe<Int32, AudioState>(AudioRendererCallbackType.AR_STATE_CHANGE, callback,
             {state: Int32 => AudioState.parse(state)})
     }
 
@@ -759,7 +782,7 @@ public class AudioRenderer {
     ]
     public func onOutputDeviceChange(callback: Callback1Argument<AudioDeviceDescriptors>): Unit {
         commonSubscribe<CArrDeviceDescriptor, AudioDeviceDescriptors>(AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE,
-            callback, false, INVALID_FRAME,
+            callback,
             {devices: CArrDeviceDescriptor => devices.toAudioDeviceDescriptors()})
     }
 
@@ -777,7 +800,7 @@ public class AudioRenderer {
     ]
     public func onOutputDeviceChangeWithInfo(callback: Callback1Argument<AudioStreamDeviceChangeInfo>): Unit {
         commonSubscribe<CAudioStreamDeviceChangeInfo, AudioStreamDeviceChangeInfo>(
-            AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE_WITH_INFO, callback, false, INVALID_FRAME,
+            AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE_WITH_INFO, callback,
             {info: CAudioStreamDeviceChangeInfo => AudioStreamDeviceChangeInfo(info)})
     }
 
@@ -877,22 +900,17 @@ public class AudioRenderer {
     }
 
     private func registerWithFrame(callbackType: AudioRendererCallbackType, frame: Int64, callbackId: Int64): Unit {
-        var errorCode = SUCCESS_CODE
-        unsafe { FfiMMAAROnWithFrame(getID(), callbackType.getValue(), callbackId, frame, inout errorCode) }
+        let errorCode = unsafe { FfiMMAARSubscribeFrame(getID(), callbackType.getValue(), callbackId, frame) }
         checkRet(errorCode, "[AudioRenderer] subscribe:")
     }
 
     private func commonSubscribe<CT, T>(callbackType: AudioRendererCallbackType, callback: CallbackObject,
-        hasFrame: Bool, frame: Int64, ctor: (CT) -> T): Unit where CT <: CType {
+        ctor: (CT) -> T): Unit where CT <: CType {
         let key = callbackType.getValue()
         if (let Some(needRegister) <- audioRendererImpl.prepareSubscription(key, callback)) {
             if (needRegister) {
                 audioRendererImpl.registerSubscription(key) { =>
-                    if (hasFrame) {
-                        registerWithFrame(callbackType, frame, argWrapper<CT, T>(callbackType, ctor))
-                    } else {
-                        register(callbackType, argWrapper<CT, T>(callbackType, ctor))
-                    }
+                    register(callbackType, argWrapper<CT, T>(callbackType, ctor))
                 }
             }
             synchronized(audioRendererImpl.listMutex) {
@@ -964,6 +982,8 @@ class AudioRendererImpl <: RemoteDataLite {
     let registeredMap = HashMap<Int32, Bool>()
     let listMutex = Mutex()
     let writeRegistrationMutex = Mutex()
+    let markSubscription = AudioFrameSubscription()
+    let periodSubscription = AudioFrameSubscription()
     var isReleased: Bool = false
 
     func prepareSubscription(key: Int32, callback: CallbackObject): ?Bool {
