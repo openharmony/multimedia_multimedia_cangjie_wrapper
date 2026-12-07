@@ -833,7 +833,8 @@ public class AudioRenderer {
      * @param { AudioEffectMode } mode - Audio effect mode to set.
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800101 - Reported through the callback if the audio effect mode is invalid.
+     * @throws { BusinessException } 6800301 - Reported through the callback if setting the audio effect mode fails.
      */
     @!APILevel[
         since: "26.1.0",
