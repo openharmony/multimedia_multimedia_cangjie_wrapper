@@ -458,6 +458,7 @@ public class AudioRenderer {
      * @param { Float64 } volume - Target volume, within the range [0.0, 1.0].
      * @param { Int32 } duration - Time range during which the ramp applies, in ms.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
      */
     @!APILevel[
         since: "26.1.0",
@@ -465,6 +466,9 @@ public class AudioRenderer {
         throwexception: true
     ]
     public func setVolumeWithRamp(volume: Float64, duration: Int32): Unit {
+        if (!(volume >= 0.0 && volume <= 1.0)) {
+            checkRet(ERR_INVALID_PARAM, "[AudioRenderer] setVolumeWithRamp:")
+        }
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAARSetVolumeWithRamp(getID(), volume, duration, inout errorCode) }
         checkRet(errorCode, "[AudioRenderer] setVolumeWithRamp:")
