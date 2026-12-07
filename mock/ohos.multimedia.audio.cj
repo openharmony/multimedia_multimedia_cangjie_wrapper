@@ -97,15 +97,13 @@ public class AudioCapturer {
      * Obtains the timestamp and position information of an input audio stream. This API returns the result
      * synchronously.
      *
-     * @returns { AudioTimestampInfo } Information about the timestamp and position information.
-     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     * @returns { ?AudioTimestampInfo } Timestamp and frame position on success, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getAudioTimestampInfoSync(): AudioTimestampInfo { AudioTimestampInfo() }
+    public func getAudioTimestampInfoSync(): ?AudioTimestampInfo { None }
     /**
      * Stops this audio capturer, ceasing the input audio stream. This API uses an asynchronous callback to return the
      * result.
@@ -872,15 +870,13 @@ public class AudioRenderer {
      * speed adjustment interface. For example, if the playback speed is set to 2x, the rate at which the playback
      * position increases is also twice the normal speed.
      *
-     * @returns { AudioTimestampInfo } Information about the audio stream timestamp and the current data frame position.
-     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     * @returns { ?AudioTimestampInfo } Timestamp and frame position on success, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getAudioTimestampInfoSync(): AudioTimestampInfo { AudioTimestampInfo() }
+    public func getAudioTimestampInfoSync(): ?AudioTimestampInfo { None }
     /**
      * Drains the playback buffer. This API uses an asynchronous callback to return the result.
      *

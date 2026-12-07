@@ -222,20 +222,20 @@ public class AudioRenderer {
      * speed adjustment interface. For example, if the playback speed is set to 2x, the rate at which the playback
      * position increases is also twice the normal speed.
      *
-     * @returns { AudioTimestampInfo } Information about the audio stream timestamp and the current data frame position.
-     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     * @returns { ?AudioTimestampInfo } Timestamp and frame position on success, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getAudioTimestampInfoSync(): AudioTimestampInfo {
-        var errorCode = SUCCESS_CODE
-        let timestamp: Int64
-        unsafe { timestamp = FfiMMAARGetAudioTime(getID(), inout errorCode) }
-        checkRet(errorCode, "[AudioRenderer] getAudioTimestampInfoSync:")
-        AudioTimestampInfo(0, timestamp)
+    public func getAudioTimestampInfoSync(): ?AudioTimestampInfo {
+        var framePos: Int64 = 0
+        var timestamp: Int64 = 0
+        let success = unsafe { FfiMMAARGetAudioTimestampInfo(getID(), inout framePos, inout timestamp) }
+        if (!success) {
+            return None
+        }
+        Some(AudioTimestampInfo(framePos, timestamp))
     }
 
     /**

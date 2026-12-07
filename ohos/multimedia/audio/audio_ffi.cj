@@ -34,7 +34,7 @@ foreign {
 
     func FfiMMAAudioCapturerGetStreamId(id: Int64, errorCode: CPointer<Int32>): UInt32
 
-    func FfiMMAAudioCapturerGetAudioTime(id: Int64, errorCode: CPointer<Int32>): Int64
+    func FfiMMAAudioCapturerGetAudioTimestampInfo(id: Int64, framePos: CPointer<Int64>, timestamp: CPointer<Int64>): Bool
 
     func FfiMMAAudioCapturerGetBufferSize(id: Int64, errorCode: CPointer<Int32>): UInt32
 
@@ -150,7 +150,7 @@ foreign {
 
     func FfiMMAARGetStreamId(id: Int64, errorCode: CPointer<Int32>): UInt32
 
-    func FfiMMAARGetAudioTime(id: Int64, errorCode: CPointer<Int32>): Int64
+    func FfiMMAARGetAudioTimestampInfo(id: Int64, framePos: CPointer<Int64>, timestamp: CPointer<Int64>): Bool
 
     func FfiMMAARGetBufferSize(id: Int64, errorCode: CPointer<Int32>): UInt32
 
