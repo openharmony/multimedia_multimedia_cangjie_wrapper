@@ -2078,19 +2078,6 @@ public class AudioStreamManager {
         throwexception: true
     ]
     public func offAudioCapturerChange(callback!: ?Callback1Argument<AudioCapturerChangeInfoArray> = None): Unit { let _ = callback }
-    /**
-     * Checks whether a stream is active. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio stream types.
-     * @returns { Bool } Check result for whether the stream is active. **true** if active, **false** otherwise.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer",
-        throwexception: true
-    ]
-    public func isActiveSync(_: AudioVolumeType): Bool { false }
 }
 
 
@@ -2125,31 +2112,6 @@ public class AudioVolumeManager {
         throwexception: true
     ]
     public func getVolumeGroupManagerSync(_: Int32): AudioVolumeGroupManager { AudioVolumeGroupManager() }
-    /**
-     * Subscribes to the system volume change event, which is triggered when the system volume is changed. This API uses
-     * an asynchronous callback to return the result.
-     *
-     * @param { Callback1Argument<VolumeEvent> } callback - Callback used to return the changed volume.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Core",
-        throwexception: true
-    ]
-    public func onVolumeChange(_: Callback1Argument<VolumeEvent>): Unit {}
-    /**
-     * Unsubscribes from the system volume change event. This API uses an asynchronous callback to return the result.
-     *
-     * @param { Callback1Argument<VolumeEvent> } [callback] - Callback used to return the changed volume.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Core",
-        throwexception: true
-    ]
-    public func offVolumeChange(callback!: ?Callback1Argument<VolumeEvent> = None): Unit { let _ = callback }
 }
 
 
@@ -2171,49 +2133,6 @@ public class AudioVolumeManager {
 public class AudioVolumeGroupManager {
     init() {}
 
-    /**
-     * Obtains the volume level of a stream. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio volume type.
-     * @returns { Int32 } Volume level of the stream. The volume range of a specified stream can be obtained by calling
-     *     getMinVolume
-     *     and
-     *     getMaxVolume
-     *     .
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
-    ]
-    public func getVolumeSync(_: AudioVolumeType): Int32 { 0 }
-    /**
-     * Obtains the minimum volume level of a stream. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio volume type.
-     * @returns { Int32 } Minimum volume level.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
-    ]
-    public func getMinVolumeSync(_: AudioVolumeType): Int32 { 0 }
-    /**
-     * Obtains the maximum volume level of a stream. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio volume type.
-     * @returns { Int32 } Maximum volume level.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
-    ]
-    public func getMaxVolumeSync(_: AudioVolumeType): Int32 { 0 }
     /**
      * Listens for ringer mode change events. This method uses a callback to get ringer mode changes.
      *
@@ -2319,19 +2238,6 @@ public class AudioVolumeGroupManager {
     ]
     public func isMicrophoneMuteSync(): Bool { false }
     /**
-     * Checks whether a stream is muted. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio volume type.
-     * @returns { Bool } Check result for whether the stream is muted. **true** if muted, **false** otherwise.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
-    ]
-    public func isMuteSync(_: AudioVolumeType): Bool { false }
-    /**
      * Checks whether the fixed volume mode is enabled. When the fixed volume mode is enabled, the volume cannot be
      * adjusted. This API returns the result synchronously.
      *
@@ -2343,21 +2249,6 @@ public class AudioVolumeGroupManager {
         syscap: "SystemCapability.Multimedia.Audio.Volume"
     ]
     public func isVolumeUnadjustable(): Bool { false }
-    /**
-     * Obtains the volume gain. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio volume type.
-     * @param { Int32 } volumeLevel - Volume level.
-     * @param { DeviceType } device - Device type.
-     * @returns { Float32 } Volume gain (in dB).
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
-    ]
-    public func getSystemVolumeInDbSync(_: AudioVolumeType, _: Int32, _: DeviceType): Float32 { 0.0 }
 }
 
 
@@ -2471,58 +2362,6 @@ public class MicStateChangeEvent {
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public mut prop mute: Bool {
-        get() {
-            return false
-        }
-        set(_) {}
-    }
-}
-
-
-/**
- * Describes the event received by the application when the volume is changed.
- */
-@!APILevel[
-    since: "26.1.0",
-    syscap: "SystemCapability.Multimedia.Audio.Volume"
-]
-public class VolumeEvent {
-    private init() {}
-
-    /**
-     * Audio volume type.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume"
-    ]
-    public mut prop volumeType: AudioVolumeType {
-        get() {
-            return AudioVolumeType.Media
-        }
-        set(_) {}
-    }
-    /**
-     * Volume to set. The value range can be obtained by calling **getMinVolume** and **getMaxVolume**.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume"
-    ]
-    public mut prop volume: Int32 {
-        get() {
-            return 0
-        }
-        set(_) {}
-    }
-    /**
-     * Whether to show the volume change in UI. **true** to show, **false** otherwise.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume"
-    ]
-    public mut prop updateUi: Bool {
         get() {
             return false
         }

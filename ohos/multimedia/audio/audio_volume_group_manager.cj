@@ -56,70 +56,6 @@ public class AudioVolumeGroupManager {
     }
 
     /**
-     * Obtains the volume level of a stream. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio volume type.
-     * @returns { Int32 } Volume level of the stream. The volume range of a specified stream can be obtained by calling
-     *     getMinVolume
-     *     and
-     *     getMaxVolume
-     *     .
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
-    ]
-    public func getVolumeSync(volumeType: AudioVolumeType): Int32 {
-        var errorCode = SUCCESS_CODE
-        let result: Int32
-        unsafe { result = FfiMMAAVGMGetVolume(getID(), volumeType.getValue(), inout errorCode) }
-        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
-        result
-    }
-
-    /**
-     * Obtains the minimum volume level of a stream. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio volume type.
-     * @returns { Int32 } Minimum volume level.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
-    ]
-    public func getMinVolumeSync(volumeType: AudioVolumeType): Int32 {
-        var errorCode = SUCCESS_CODE
-        let result: Int32
-        unsafe { result = FfiMMAAVGMGetMinVolume(getID(), volumeType.getValue(), inout errorCode) }
-        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
-        result
-    }
-
-    /**
-     * Obtains the maximum volume level of a stream. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio volume type.
-     * @returns { Int32 } Maximum volume level.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
-    ]
-    public func getMaxVolumeSync(volumeType: AudioVolumeType): Int32 {
-        var errorCode = SUCCESS_CODE
-        let result: Int32
-        unsafe { result = FfiMMAAVGMGetMaxVolume(getID(), volumeType.getValue(), inout errorCode) }
-        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
-        result
-    }
-
-    /**
      * Listens for ringer mode change events. This method uses a callback to get ringer mode changes.
      *
      * @param { Callback1Argument<AudioRingMode> } callback - Callback used to get the updated ringer mode.
@@ -330,26 +266,6 @@ public class AudioVolumeGroupManager {
     }
 
     /**
-     * Checks whether a stream is muted. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio volume type.
-     * @returns { Bool } Check result for whether the stream is muted. **true** if muted, **false** otherwise.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
-    ]
-    public func isMuteSync(volumeType: AudioVolumeType): Bool {
-        var errorCode = SUCCESS_CODE
-        let result: Bool
-        unsafe { result = FfiMMAAVGMIsMute(getID(), volumeType.getValue(), inout errorCode) }
-        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
-        result
-    }
-
-    /**
      * Checks whether the fixed volume mode is enabled. When the fixed volume mode is enabled, the volume cannot be
      * adjusted. This API returns the result synchronously.
      *
@@ -364,30 +280,6 @@ public class AudioVolumeGroupManager {
         var errorCode = SUCCESS_CODE
         let result: Bool
         unsafe { result = FfiMMAAVGMIsVolumeUnadjustable(getID(), inout errorCode) }
-        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
-        result
-    }
-
-    /**
-     * Obtains the volume gain. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio volume type.
-     * @param { Int32 } volumeLevel - Volume level.
-     * @param { DeviceType } device - Device type.
-     * @returns { Float32 } Volume gain (in dB).
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Volume",
-        throwexception: true
-    ]
-    public func getSystemVolumeInDbSync(volumeType: AudioVolumeType, volumeLevel: Int32, device: DeviceType): Float32 {
-        var errorCode = SUCCESS_CODE
-        let result: Float32
-        unsafe {
-            result = FfiMMAAVGMGetSystemVolumeInDb(getID(), volumeType.getValue(), volumeLevel, device.getValue(), inout errorCode)
-        }
         // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
         result
     }

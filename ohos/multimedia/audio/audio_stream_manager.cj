@@ -230,26 +230,6 @@ public class AudioStreamManager {
         }
     }
 
-    /**
-     * Checks whether a stream is active. This API returns the result synchronously.
-     *
-     * @param { AudioVolumeType } volumeType - Audio stream types.
-     * @returns { Bool } Check result for whether the stream is active. **true** if active, **false** otherwise.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     */
-    @!APILevel[
-        since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer",
-        throwexception: true
-    ]
-    public func isActiveSync(volumeType: AudioVolumeType): Bool {
-        var errorCode = SUCCESS_CODE
-        let isActive: Bool
-        unsafe { isActive = FfiMMAASMIsActive(getID(), volumeType.getValue(), inout errorCode) }
-        // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
-        isActive
-    }
-
     private func dispatchRendererChange(infos: AudioRendererChangeInfoArray): Unit {
         let callbacks = synchronized(audioStreamManagerImpl.rendererChangeMutex) {
             audioStreamManagerImpl.rendererChangeCallbacks.toArray()

@@ -209,15 +209,6 @@ struct CMicStateChangeEvent {
 }
 
 @C
-struct CVolumeEvent {
-    CVolumeEvent(let volume: Int32, let volumeType: Int32, let updateUi: Bool) {}
-
-    func toVolumeEvent(): VolumeEvent {
-        VolumeEvent(this)
-    }
-}
-
-@C
 struct CDeviceChangeAction {
     CDeviceChangeAction(let deviceDescriptors: CArrDeviceDescriptor, let changeType: Int32) {}
 

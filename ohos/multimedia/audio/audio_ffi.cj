@@ -76,8 +76,6 @@ foreign {
      * AudioStreamManager
      * ASM is the abbreviation of AudioStreamManager
      */
-    func FfiMMAASMIsActive(id: Int64, volumeType: Int32, errorCode: CPointer<Int32>): Bool
-
     func FfiMMAASMGetCurrentAudioRendererInfoArray(id: Int64, errorCode: CPointer<Int32>): CArrAudioRendererChangeInfo
 
     func FfiMMAASMGetCurrentAudioCapturerInfoArray(id: Int64, errorCode: CPointer<Int32>): CArrAudioCapturerChangeInfo
@@ -127,25 +125,12 @@ foreign {
      */
     func FfiMMAAVMGetVolumeGroupManager(id: Int64, groupId: Int32, ret: CPointer<Int32>): Int64
 
-    func FfiMMAAVMOn(id: Int64, callbackType: Int32, callbackId: Int64, errorCode: CPointer<Int32>): Unit
-
     /**
      * AudioVolumeGroupManager
      */
-    func FfiMMAAVGMGetMaxVolume(id: Int64, volumeType: Int32, ret: CPointer<Int32>): Int32
-
-    func FfiMMAAVGMGetMinVolume(id: Int64, volumeType: Int32, ret: CPointer<Int32>): Int32
-
     func FfiMMAAVGMGetRingerMode(id: Int64, ret: CPointer<Int32>): Int32
 
-    func FfiMMAAVGMGetSystemVolumeInDb(id: Int64, volumeType: Int32, volumeLevel: Int32, device: Int32,
-        ret: CPointer<Int32>): Float32
-
-    func FfiMMAAVGMGetVolume(id: Int64, volumeType: Int32, ret: CPointer<Int32>): Int32
-
     func FfiMMAAVGMIsMicrophoneMute(id: Int64, ret: CPointer<Int32>): Bool
-
-    func FfiMMAAVGMIsMute(id: Int64, volumeType: Int32, ret: CPointer<Int32>): Bool
 
     func FfiMMAAVGMIsVolumeUnadjustable(id: Int64, ret: CPointer<Int32>): Bool
 
