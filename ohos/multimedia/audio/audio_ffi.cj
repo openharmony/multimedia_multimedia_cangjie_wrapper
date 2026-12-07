@@ -123,7 +123,7 @@ foreign {
     /**
      * AudioVolumeManager
      */
-    func FfiMMAAVMGetVolumeGroupManager(id: Int64, groupId: Int32, ret: CPointer<Int32>): Int64
+    func FfiMMAAVMGetVolumeGroupManagerSync(id: Int64, groupId: Int32, ret: CPointer<Int32>): Int64
 
     /**
      * AudioVolumeGroupManager

@@ -61,8 +61,7 @@ public class AudioVolumeManager {
     public func getVolumeGroupManagerSync(groupId: Int32): AudioVolumeGroupManager {
         var errorCode = SUCCESS_CODE
         let id: Int64
-        unsafe { id = FfiMMAAVMGetVolumeGroupManager(getID(), groupId, inout errorCode) }
-        // errorCode is set to CJ_ERR_SYSTEM when the FFI fails to create the volume group manager instance.
+        unsafe { id = FfiMMAAVMGetVolumeGroupManagerSync(getID(), groupId, inout errorCode) }
         checkRet(errorCode, "[AudioVolumeManager] getVolumeGroupManagerSync:")
         AudioVolumeGroupManager(id)
     }

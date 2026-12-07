@@ -25,6 +25,9 @@ import ohos.business_exception.{BusinessException, AsyncCallback}
 import ohos.callback_invoke.{Callback1Argument, Callback1ArgumentWithReturn, CallbackObject}
 import ohos.ffi.*
 
+const MIN_PLAYBACK_SPEED: Float64 = 0.125
+const MAX_PLAYBACK_SPEED: Float64 = 4.0
+
 enum AudioRendererCallbackType {
     AR_AUDIO_INTERRUPT | AR_MARK_REACH | AR_PERIOD_REACH | AR_STATE_CHANGE | AR_OUTPUT_DEVICE_CHANGE |
         AR_OUTPUT_DEVICE_CHANGE_WITH_INFO | AR_WRITE_DATA
@@ -360,6 +363,9 @@ public class AudioRenderer {
         throwexception: true
     ]
     public func setSpeed(speed: Float64): Unit {
+        if (!(speed >= MIN_PLAYBACK_SPEED && speed <= MAX_PLAYBACK_SPEED)) {
+            checkRet(ERR_INVALID_PARAM, "[AudioRenderer] setSpeed:")
+        }
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAARSetSpeed(getID(), speed, inout errorCode) }
         checkRet(errorCode, "[AudioRenderer] setSpeed:")
@@ -604,6 +610,9 @@ public class AudioRenderer {
         throwexception: true
     ]
     public func setDefaultOutputDevice(deviceType: DeviceType, callback: AsyncCallback<Unit>): Unit {
+        if (deviceType != DeviceType.Earpiece && deviceType != DeviceType.Speaker && deviceType != DeviceType.Default) {
+            checkRet(ERR_INVALID_PARAM, "[AudioRenderer] setDefaultOutputDevice:")
+        }
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAARSetDefaultOutputDevice(getID(), deviceType.getValue(), inout errorCode) }
         replyCallback(errorCode, callback)
