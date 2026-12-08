@@ -23,7 +23,7 @@ import ohos.callback_invoke.{Callback1Argument, CallbackObject}
 import ohos.business_exception.{BusinessException, AsyncCallback}
 import ohos.ffi.{RemoteDataLite, releaseFFIData, Callback1Param, SUCCESS_CODE, CArrUI8, cArr2cjArr}
 import std.collection.{ArrayList, HashMap}
-import std.sync.{AtomicBool, Mutex}
+import std.sync.{AtomicBool, Mutex, SyncCounter}
 
 const CAPTURER_CALLBACK_AUDIO_CAPTURER_CHANGE: Int32 = 0
 const CAPTURER_CALLBACK_AUDIO_INTERRUPT: Int32 = 1
@@ -149,17 +149,10 @@ public class AudioCapturer {
         throwexception: true
     ]
     public func start(callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe {
+        audioCapturerImpl.enqueueLifecycleOperation(callback) {
             var errorCode = SUCCESS_CODE
-            FfiMMAAudioCapturerStart(getID(), inout errorCode)
+            unsafe { FfiMMAAudioCapturerStart(getID(), inout errorCode) }
             errorCode
-        }
-        spawn {
-            if (errCode == SUCCESS_CODE) {
-                callback(None, Some(()))
-            } else {
-                callback(Some(BusinessException(errCode, getErrorMsg(errCode))), None)
-            }
         }
     }
 
@@ -197,17 +190,10 @@ public class AudioCapturer {
         throwexception: true
     ]
     public func stop(callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe {
+        audioCapturerImpl.enqueueLifecycleOperation(callback) {
             var errorCode = SUCCESS_CODE
-            FfiMMAAudioCapturerStop(getID(), inout errorCode)
+            unsafe { FfiMMAAudioCapturerStop(getID(), inout errorCode) }
             errorCode
-        }
-        spawn {
-            if (errCode == SUCCESS_CODE) {
-                callback(None, Some(()))
-            } else {
-                callback(Some(BusinessException(errCode, getErrorMsg(errCode))), None)
-            }
         }
     }
 
@@ -224,21 +210,15 @@ public class AudioCapturer {
         throwexception: true
     ]
     public func release(callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe {
+        audioCapturerImpl.enqueueLifecycleOperation(callback) {
+            let id = getID()
             var errorCode = SUCCESS_CODE
-            FfiMMAAudioCapturerRelease(getID(), inout errorCode)
-            errorCode
-        }
-        if (errCode == SUCCESS_CODE) {
-            audioCapturerImpl.isReleased.store(true)
-            releaseFFIData(getID())
-        }
-        spawn {
-            if (errCode == SUCCESS_CODE) {
-                callback(None, Some(()))
-            } else {
-                callback(Some(BusinessException(errCode, getErrorMsg(errCode))), None)
+            unsafe { FfiMMAAudioCapturerRelease(id, inout errorCode) }
+            if (errorCode == SUCCESS_CODE) {
+                audioCapturerImpl.isReleased.store(true)
+                releaseFFIData(id)
             }
+            errorCode
         }
     }
 
@@ -621,6 +601,8 @@ public class AudioCapturer {
 }
 
 class AudioCapturerImpl <: RemoteDataLite {
+    private let lifecycleMutex = Mutex()
+    private var lastLifecycleOperation: ?SyncCounter = None
     let isReleased = AtomicBool(false)
     let mapMutex = Mutex()
     let markSubscription = AudioFrameSubscription()
@@ -632,7 +614,32 @@ class AudioCapturerImpl <: RemoteDataLite {
     }
 
     ~init() {
-        releaseFFIData(myDataId)
+        if (!isReleased.load()) {
+            releaseFFIData(myDataId)
+        }
+    }
+
+    func enqueueLifecycleOperation(callback: AsyncCallback<Unit>, operation: () -> Int32): Unit {
+        let complete = SyncCounter(1)
+        let previous = synchronized(lifecycleMutex) {
+            let pending = lastLifecycleOperation
+            lastLifecycleOperation = Some(complete)
+            pending
+        }
+        spawn {
+            let errorCode = try {
+                previous?.waitUntilZero()
+                operation()
+            } finally {
+                // Let the next operation proceed before invoking application code.
+                complete.dec()
+            }
+            if (errorCode == SUCCESS_CODE) {
+                callback(None, Some(()))
+            } else {
+                callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
+            }
+        }
     }
 
     func getId(): Int64 {
