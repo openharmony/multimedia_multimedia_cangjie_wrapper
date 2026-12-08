@@ -248,7 +248,9 @@ public enum AudioRendererRate {
     RenderRateHalf
     | ...
 
-    func getValue(): Int32 {
+    // 跨包枚举转换（ohos.multimedia.media 等）：protected 对 ohos.* 同模块的包可见
+    // （应用模块编译期拒绝），不进入对外 API 面。
+    protected func getValue(): Int32 {
         for ((item, itemValue) in AUDIO_RENDERER_RATE_VALUES) {
             if (item == this) {
                 return itemValue
@@ -257,7 +259,7 @@ public enum AudioRendererRate {
         throw BusinessException(ERR_INVALID_PARAM, "AudioRendererRate: unknown variant")
     }
 
-    static func parse(value: Int32): AudioRendererRate {
+    protected static func parse(value: Int32): AudioRendererRate {
         for ((item, itemValue) in AUDIO_RENDERER_RATE_VALUES) {
             if (itemValue == value) {
                 return item

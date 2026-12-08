@@ -21,7 +21,8 @@
 
 package ohos.multimedia.media
 
-import ohos.business_exception.AsyncCallback
+import ohos.array_buffer.ArrayBuffer
+import ohos.business_exception.{AsyncCallback, BusinessException}
 import ohos.callback_invoke.{Callback0Argument, Callback1Argument, Callback2Argument, Callback3ArgumentWithReturn}
 import ohos.labels.APILevel
 import ohos.multimedia.audio.{AudioCapturerChangeInfo, AudioRendererInfo, AudioRendererRate,
@@ -219,6 +220,12 @@ extend AVImageQueryOptions <: Equatable<AVImageQueryOptions> {
 // 26.1.0 additions
 // ============================================================================
 
+internal class DefaultDataSrcCallback <: Callback3ArgumentWithReturn<ArrayBuffer, UInt32, Int64, Int32> {
+    public func invoke(_: ?BusinessException, _: ArrayBuffer, _: UInt32, _: Int64): Int32 {
+        return -1
+    }
+}
+
 @!APILevel[
     since: "26.1.0",
     syscap: "SystemCapability.Multimedia.Media.AVPlayer"
@@ -228,26 +235,32 @@ public class AVDataSrcDescriptor {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Media.AVPlayer"
     ]
-    public var fileSize: Int64 = -1
+    public mut prop fileSize: Int64 {
+        get() {
+            return -1
+        }
+        set(_) {}
+    }
 
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Media.AVPlayer"
     ]
-    public var callback: Callback3ArgumentWithReturn<Array<UInt8>, UInt32, Int64, Int32>
+    public mut prop callback: Callback3ArgumentWithReturn<ArrayBuffer, UInt32, Int64, Int32> {
+        get() {
+            return DefaultDataSrcCallback()
+        }
+        set(_) {}
+    }
 
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Media.AVPlayer"
     ]
     public init(
-        fileSize: Int64,
-        callback: Callback3ArgumentWithReturn<Array<UInt8>, UInt32, Int64, Int32>
-    ) {
-        super()
-        this.fileSize = fileSize
-        this.callback = callback
-    }
+        _: Int64,
+        _: Callback3ArgumentWithReturn<ArrayBuffer, UInt32, Int64, Int32>
+    ) {}
 }
 
 @Derive[ToString, Equatable, Hashable]
@@ -2189,7 +2202,10 @@ public class AVTranscoderConfig {
         super()
         this.audioBitrate = audioBitrate
         this.audioCodec = audioCodec
-        this.fileFormat = fileFormat
+        match (fileFormat) {
+            case Some(f) => this.fileFormat = f
+            case None => ()
+        }
         this.videoBitrate = videoBitrate
         this.videoCodec = videoCodec
         this.videoFrameWidth = videoFrameWidth

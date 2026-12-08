@@ -348,7 +348,8 @@ public class AudioCapturer {
     syscap: "SystemCapability.Multimedia.Audio.Capturer"
 ]
 public class AudioCapturerChangeInfo {
-    init() {}
+
+    protected init() {}
 
     /**
      * Unique ID of an audio stream.

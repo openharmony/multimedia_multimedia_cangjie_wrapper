@@ -158,8 +158,17 @@ public class AVRecorder {
     public func getAVRecorderConfig(callback: AsyncCallback<AVRecorderConfig>): Unit {
         var errCode: Int32 = 0
         let cConfig = unsafe { FfiOHOSMediaAVRecorderGetAVRecorderConfigV2(avRecorderImpl.id, inout errCode) }
-        let config = cConfig.toCJConfig()
-        invokeAsyncCallbackData(callback, errCode, config, "AVRecorder", "getAVRecorderConfig")
+        if (errCode == SUCCESS_CODE) {
+            // 成功路径：C++ malloc 的字符串由 toCJConfig 消费式释放
+            let config = cConfig.toCJConfig()
+            invokeAsyncCallbackData(callback, errCode, config, "AVRecorder", "getAVRecorderConfig")
+        } else {
+            // 失败路径：C++ 返回零初始化结构（无 malloc）；free 兜底防部分填充场景（全空指针防护）
+            cConfig.free()
+            let errorCode = codeTransform(errCode)
+            AV_PLAYER_LOG.error("AVRecorder getAVRecorderConfig failed: ${getErrorMsg(errorCode)}")
+            callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
+        }
     }
 
     /**
@@ -449,9 +458,19 @@ public class AVRecorder {
     public func getCurrentAudioCapturerInfo(callback: AsyncCallback<AudioCapturerChangeInfo>): Unit {
         var errCode: Int32 = 0
         let cInfo = unsafe { FfiOHOSMediaAVRecorderGetCurrentAudioCapturerInfo(avRecorderImpl.id, inout errCode) }
-        // FFI 返回方向：C++ malloc 后无人释放，仓颉释放 deviceDescriptors
-        cInfo.free()
-        invokeAsyncCallbackData(callback, errCode, AudioCapturerChangeInfo(), "AVRecorder", "getCurrentAudioCapturerInfo")
+        // FFI 返回方向：C++ malloc 后无人释放，仓颉侧先完成只读转换，再释放 deviceDescriptors
+        if (errCode == SUCCESS_CODE) {
+            unsafe {
+                let info = cAudioCapturerChangeInfoToAudio(cInfo)
+                cInfo.free()
+                invokeAsyncCallbackData(callback, errCode, info, "AVRecorder", "getCurrentAudioCapturerInfo")
+            }
+        } else {
+            cInfo.free()
+            let errorCode = codeTransform(errCode)
+            AV_PLAYER_LOG.error("AVRecorder getCurrentAudioCapturerInfo failed: ${getErrorMsg(errorCode)}")
+            callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
+        }
     }
 
     /**
@@ -551,8 +570,9 @@ public class AVRecorder {
                 return
             }
             unsafe {
-                // C++ 适配层在调用后 FreeCArrDeviceDescriptor
-                let wrapper = {value: CAudioCapturerChangeInfo => callback.invoke(None, AudioCapturerChangeInfo())}
+                // C++ 适配层在调用后 FreeCArrDeviceDescriptor，此处只读转换后投递
+                let wrapper = {value: CAudioCapturerChangeInfo =>
+                    callback.invoke(None, cAudioCapturerChangeInfoToAudio(value))}
                 let lambdaData = Callback1Param<CAudioCapturerChangeInfo, Unit>(wrapper)
                 let errCode = FfiOHOSMediaAVRecorderOn(avRecorderImpl.id, RECORDER_EVENT_AUDIO_CAPTURE_CHANGE,
                     lambdaData.getID())

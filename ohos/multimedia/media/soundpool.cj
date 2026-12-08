@@ -574,9 +574,11 @@ public func createSoundPool(
     audioRenderInfo: AudioRendererInfo,
     callback: AsyncCallback<SoundPool>
 ): Unit {
-    // 透传默认 CAudioRendererInfo{0,0}
     var errCode: Int32 = 0
-    let id = unsafe { FfiSoundPoolCreateSoundPool(maxStreams, CAudioRendererInfo(), inout errCode) }
+    let id = unsafe {
+        FfiSoundPoolCreateSoundPool(maxStreams,
+            CAudioRendererInfo(audioRenderInfo.usage.getValue(), audioRenderInfo.rendererFlags), inout errCode)
+    }
     if (errCode != SUCCESS_CODE || id <= 0) {
         let finalCode = if (errCode != SUCCESS_CODE) {
             errCode

@@ -17,12 +17,14 @@
 
 package ohos.multimedia.media
 
+import ohos.array_buffer.ArrayBuffer
 import ohos.business_exception.{AsyncCallback, BusinessException}
 import ohos.callback_invoke.{Callback0Argument, Callback1Argument, Callback3ArgumentWithReturn, CallbackObject}
 import ohos.ffi.{CArrI32, CArrUI8, Callback0Param, Callback1Param, Callback2Param, Callback3Param,
     RemoteDataLite, SUCCESS_CODE, releaseFFIData}
 import ohos.labels.APILevel
-import ohos.multimedia.audio.{AudioRendererInfo, AudioStreamDeviceChangeInfo, InterruptEvent, InterruptMode}
+import ohos.multimedia.audio.{AudioRendererInfo, AudioStreamDeviceChangeInfo, InterruptEvent, InterruptMode,
+    StreamUsage}
 
 import std.collection.ArrayList
 import std.sync.Mutex
@@ -69,7 +71,7 @@ class AVPlayerImpl <: RemoteDataLite {
     let playbackRateDoneMutex_ = Mutex()
 
     // dataSrc 用户回调与 lambdaId 的缓存（get dataSrc 时回填用）
-    var dataSrcCb_: ?Callback3ArgumentWithReturn<Array<UInt8>, UInt32, Int64, Int32> = None
+    var dataSrcCb_: ?Callback3ArgumentWithReturn<ArrayBuffer, UInt32, Int64, Int32> = None
     var dataSrcCbId_: Int64 = 0
 
     init(instanceId: Int64) {
@@ -666,10 +668,16 @@ public class AVPlayer {
                     unsafe {
                         let wrapper = {
                             buffer: CArrUI8, length: UInt32, pos: Int64 =>
+                            // CArrUI8 是 C++ 播放引擎的 AVSharedMemory（引擎持有，仓颉只填充）。
+                            // 经 protected 构造将 Array<UInt8> 零拷贝包成 ArrayBuffer 投递（ohos.*
+                            // 同模块内部通道，对应 ArkTS 的 napi_create_external_arraybuffer），
+                            // 用户回调经类型化数组视图原地写，getRawData 读回后回填 C 内存。
                             let arr = Array<UInt8>(Int64(length), repeat: 0)
-                            let res = descriptor.callback.invoke(None, arr, length, pos)
+                            let dataSrcBuffer = ArrayBuffer(arr)
+                            let res = descriptor.callback.invoke(None, dataSrcBuffer, length, pos)
+                            let data = dataSrcBuffer.getRawData()
                             for (i in 0..length) {
-                                buffer.head.write(Int64(i), arr[Int64(i)])
+                                buffer.head.write(Int64(i), data[Int64(i)])
                             }
                             res
                         }
@@ -734,13 +742,13 @@ public class AVPlayer {
             var errCode: Int32 = 0
             let value = unsafe { FfiMediaAVPlayerGetAudioInterruptMode(avPlayerImpl.id, inout errCode) }
             throwIfNotSuccess(errCode, "AVPlayer", "get audioInterruptMode")
-            return Some(interruptModeParse(value))
+            return Some(InterruptMode.parse(value))
         }
         set(value) {
             match (value) {
                 case Some(mode) =>
                     var errCode: Int32 = 0
-                    unsafe { FfiMediaAVPlayerSetAudioInterruptMode(avPlayerImpl.id, interruptModeValue(mode), inout errCode) }
+                    unsafe { FfiMediaAVPlayerSetAudioInterruptMode(avPlayerImpl.id, mode.getValue(), inout errCode) }
                     throwIfNotSuccess(errCode, "AVPlayer", "set audioInterruptMode")
                 case None =>
                     AV_PLAYER_LOG.error("AVPlayer set audioInterruptMode failed: None is not supported")
@@ -769,13 +777,16 @@ public class AVPlayer {
             var errCode: Int32 = 0
             let cInfo = unsafe { FfiMediaAVPlayerGetAudioRendererInfo(avPlayerImpl.id, inout errCode) }
             throwIfNotSuccess(errCode, "AVPlayer", "get audioRendererInfo")
-            return Some(AudioRendererInfo())
+            return Some(AudioRendererInfo(StreamUsage.parse(cInfo.usage), cInfo.rendererFlags))
         }
         set(value) {
             match (value) {
                 case Some(info) =>
                     var errCode: Int32 = 0
-                    unsafe { FfiMediaAVPlayerSetAudioRendererInfo(avPlayerImpl.id, CAudioRendererInfo(), inout errCode) }
+                    unsafe {
+                        FfiMediaAVPlayerSetAudioRendererInfo(avPlayerImpl.id,
+                            CAudioRendererInfo(info.usage.getValue(), info.rendererFlags), inout errCode)
+                    }
                     throwIfNotSuccess(errCode, "AVPlayer", "set audioRendererInfo")
                 case None =>
                     AV_PLAYER_LOG.error("AVPlayer set audioRendererInfo failed: None is not supported")
@@ -1225,9 +1236,10 @@ public class AVPlayer {
                 return
             }
             unsafe {
+                // CFFI 回调送达三个原始 Int32，直接经 protected 构造 audio.InterruptEvent 后投递
                 let wrapper = {eventType: Int32, forceType: Int32, hintType: Int32 =>
                     AV_PLAYER_LOG.info("onAudioInterrupt: eventType=${eventType}, forceType=${forceType}, hintType=${hintType}")
-                    callback.invoke(None, InterruptEvent())}
+                    callback.invoke(None, InterruptEvent(eventType, forceType, hintType))}
                 let lambdaData = Callback3Param<Int32, Int32, Int32, Unit>(wrapper)
                 let errCode = FfiMediaAVPlayerOnAudioInterrupt(avPlayerImpl.id, lambdaData.getID())
                 throwIfNotSuccess(errCode, "AVPlayer", "onAudioInterrupt")
@@ -1348,8 +1360,9 @@ public class AVPlayer {
                 return
             }
             unsafe {
-                // C++ 适配层在调用后 FreeCArrDeviceDescriptor，此处只读
-                let wrapper = {info: CAudioStreamDeviceChangeInfo => callback.invoke(None, AudioStreamDeviceChangeInfo())}
+                // C++ 适配层在调用后 FreeCArrDeviceDescriptor，此处只读转换后投递
+                let wrapper = {info: CAudioStreamDeviceChangeInfo =>
+                    callback.invoke(None, cAudioStreamDeviceChangeInfoToAudio(info))}
                 let lambdaData = Callback1Param<CAudioStreamDeviceChangeInfo, Unit>(wrapper)
                 let errCode = FfiMediaAVPlayerOnAudioDeviceChange(avPlayerImpl.id, lambdaData.getID())
                 throwIfNotSuccess(errCode, "AVPlayer", "onAudioOutputDeviceChangeWithInfo")

@@ -226,7 +226,9 @@ public enum InterruptMode {
     IndependentMode
     | ...
 
-    func getValue(): Int32 {
+    // 跨包枚举转换（ohos.multimedia.media 等）：protected 对 ohos.* 同模块的包可见
+    // （应用模块编译期拒绝），不进入对外 API 面。
+    protected func getValue(): Int32 {
         for ((item, itemValue) in INTERRUPT_MODE_VALUES) {
             if (item == this) {
                 return itemValue
@@ -235,7 +237,7 @@ public enum InterruptMode {
         throw BusinessException(ERR_INVALID_PARAM, "InterruptMode: unknown variant")
     }
 
-    static func parse(value: Int32): InterruptMode {
+    protected static func parse(value: Int32): InterruptMode {
         for ((item, itemValue) in INTERRUPT_MODE_VALUES) {
             if (itemValue == value) {
                 return item

@@ -325,7 +325,9 @@ public enum StreamUsage {
     StreamUsageVideoCommunication
     | ...
 
-    func getValue(): Int32 {
+    // 跨包枚举转换（ohos.multimedia.media 等）：protected 对 ohos.* 同模块的包可见
+    // （应用模块编译期拒绝），不进入对外 API 面。
+    protected func getValue(): Int32 {
         for ((item, itemValue) in STREAM_USAGE_VALUES) {
             if (item == this) {
                 return itemValue
@@ -334,7 +336,7 @@ public enum StreamUsage {
         throw BusinessException(ERR_INVALID_PARAM, "StreamUsage: unknown variant")
     }
 
-    static func parse(value: Int32): StreamUsage {
+    protected static func parse(value: Int32): StreamUsage {
         for ((item, itemValue) in STREAM_USAGE_VALUES) {
             if (itemValue == value) {
                 return item
