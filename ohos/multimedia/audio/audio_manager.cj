@@ -20,7 +20,6 @@ package ohos.multimedia.audio
 import ohos.labels.APILevel
 import ohos.ffi.*
 import ohos.callback_invoke.{Callback1Argument, CallbackObject}
-import ohos.business_exception.BusinessException
 import std.collection.ArrayList
 import std.sync.Mutex
 
@@ -85,7 +84,10 @@ public class AudioManager {
                     FfiMMAAudioManagerOn(getID(), AUDIO_MANAGER_CALLBACK_AUDIO_SCENE_CHANGE, lambdaData.getID(),
                         inout errorCode)
                 }
-                checkRet(errorCode, "[AudioManager] onAudioSceneChange:")
+                if (errorCode != SUCCESS_CODE) {
+                    AUDIO_LOG.error("[AudioManager] onAudioSceneChange failed, code: ${errorCode}")
+                    return
+                }
                 audioManagerImpl.sceneChangeRegistered = true
             }
             audioManagerImpl.sceneChangeCallbacks.add(callback)
