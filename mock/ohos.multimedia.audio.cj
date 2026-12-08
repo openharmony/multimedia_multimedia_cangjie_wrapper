@@ -1556,6 +1556,7 @@ public class AudioRoutingManager {
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to obtain the changed prefer devices
      *     information.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",

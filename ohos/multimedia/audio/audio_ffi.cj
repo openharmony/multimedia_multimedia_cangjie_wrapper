@@ -105,8 +105,8 @@ foreign {
     func FfiMMAARMOnWithCapturerInfo(id: Int64, callbackType: Int32, callbackId: Int64, Info: CAudioCapturerInfo,
         errorCode: CPointer<Int32>): Unit
 
-    func FfiMMAARMOnWithRendererInfo(id: Int64, callbackType: Int32, callbackId: Int64, Info: CAudioRendererInfo,
-        errorCode: CPointer<Int32>): Unit
+    func FfiMMAARMSubscribePreferredOutputDeviceChange(id: Int64, callbackId: Int64,
+        rendererInfo: CAudioRendererInfo): Int32
 
     /**
      * AudioSessionManager

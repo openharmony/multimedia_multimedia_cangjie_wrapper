@@ -185,6 +185,7 @@ public class AudioRoutingManager {
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to obtain the changed prefer devices
      *     information.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -411,13 +412,11 @@ class AudioRoutingManagerImpl <: RemoteDataLite {
 
     func registerPreferOutputDeviceChange(rendererInfo: AudioRendererInfo,
         dispatch: (AudioDeviceDescriptors) -> Unit): Unit {
+        let nativeInfo = CAudioRendererInfo(rendererInfo.usage.getValue(), rendererInfo.rendererFlags)
         let wrapper = { devices: CArrDeviceDescriptor => dispatch(devices.toAudioDeviceDescriptors()) }
         let lambdaData = Callback1Param<CArrDeviceDescriptor, Unit>(wrapper)
-        var errorCode = SUCCESS_CODE
-        // 3: PREFERR_OUTPUT_DEVICE_CHANGE_FOR_RENDERER_INFO
-        unsafe {
-            FfiMMAARMOnWithRendererInfo(getID(), 3, lambdaData.getID(),
-                CAudioRendererInfo(rendererInfo.usage.getValue(), rendererInfo.rendererFlags), inout errorCode)
+        let errorCode = unsafe {
+            FfiMMAARMSubscribePreferredOutputDeviceChange(getID(), lambdaData.getID(), nativeInfo)
         }
         checkRet(errorCode, "[AudioRoutingManager] onPreferOutputDeviceChangeForRendererInfo:")
         preferOutputDeviceChangeRegistered = true
