@@ -58,8 +58,10 @@ public class AudioVolumeGroupManager {
     /**
      * Listens for ringer mode change events. This method uses a callback to get ringer mode changes.
      *
+     * If the audio service cannot register the listener, the system logs the error.
+     *
      * @param { Callback1Argument<AudioRingMode> } callback - Callback used to get the updated ringer mode.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -75,7 +77,10 @@ public class AudioVolumeGroupManager {
             if (!audioVolumeGroupManagerImpl.registeredTypes.contains(AVGM_RING_MODE_CHANGE)) {
                 let wrapper = { infos: Int32 => dispatchRingerModeChange(AudioRingMode.parse(infos)) }
                 let lambdaData = Callback1Param<Int32, Unit>(wrapper)
-                register(AVGM_RING_MODE_CHANGE, lambdaData.getID())
+                let errorCode = unsafe { FfiMMAAVGMSubscribe(getID(), AVGM_RING_MODE_CHANGE, lambdaData.getID()) }
+                if (!audioCallbackRegistered(errorCode, "[AudioVolumeGroupManager] onRingerModeChange:")) {
+                    return
+                }
                 audioVolumeGroupManagerImpl.registeredTypes.add(AVGM_RING_MODE_CHANGE)
             }
             callbacks.add(callback)
@@ -114,7 +119,7 @@ public class AudioVolumeGroupManager {
      *
      * @param { Callback1Argument<MicStateChangeEvent> } callback - Callback used to get the system microphone state change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -132,7 +137,8 @@ public class AudioVolumeGroupManager {
                     dispatchMicStateChange(infos.toMicStateChangeEvent())
                 }
                 let lambdaData = Callback1Param<CMicStateChangeEvent, Unit>(wrapper)
-                register(AVGM_MICSTATE_CHANGE, lambdaData.getID())
+                let errorCode = unsafe { FfiMMAAVGMSubscribe(getID(), AVGM_MICSTATE_CHANGE, lambdaData.getID()) }
+                checkRet(errorCode, "[AudioVolumeGroupManager] onMicStateChange:")
                 audioVolumeGroupManagerImpl.registeredTypes.add(AVGM_MICSTATE_CHANGE)
             }
             callbacks.add(callback)
@@ -278,12 +284,6 @@ public class AudioVolumeGroupManager {
         unsafe { result = FfiMMAAVGMIsVolumeUnadjustable(getID(), inout errorCode) }
         // errorCode is only an FFI out parameter; this API does not throw, so it is ignored.
         result
-    }
-
-    private func register(callbackType: Int32, callbackId: Int64): Unit {
-        var errorCode = SUCCESS_CODE
-        unsafe { FfiMMAAVGMOn(getID(), callbackType, callbackId, inout errorCode) }
-        checkRet(errorCode, "[AudioVolumeGroupManager] register:")
     }
 
     private func dispatchRingerModeChange(mode: AudioRingMode): Unit {

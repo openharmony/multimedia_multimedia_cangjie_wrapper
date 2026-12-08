@@ -121,9 +121,11 @@ public class AudioStreamManager {
      * Listens for audio renderer change events. When there is any audio renderer change,
      * registered clients will receive the callback.
      *
+     * If the audio service cannot register the listener, the system logs the error.
+     *
      * @param { Callback1Argument<AudioRendererChangeInfoArray> } callback - Callback invoked for the audio renderer change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -140,10 +142,10 @@ public class AudioStreamManager {
                     dispatchRendererChange(infos.toAudioRendererChangeInfoArray())
                 }
                 let lambdaData = Callback1Param<CArrAudioRendererChangeInfo, Unit>(wrapper)
-                var errorCode = SUCCESS_CODE
-                // 1: RENDERER_CHANGE
-                unsafe { FfiMMAASMOn(getID(), 1, lambdaData.getID(), inout errorCode) }
-                checkRet(errorCode, "[AudioStreamManager] onAudioRendererChange:")
+                let errorCode = unsafe { FfiMMAASMSubscribe(getID(), 1, lambdaData.getID()) }
+                if (!audioCallbackRegistered(errorCode, "[AudioStreamManager] onAudioRendererChange:")) {
+                    return
+                }
                 audioStreamManagerImpl.rendererChangeRegistered = true
             }
             audioStreamManagerImpl.rendererChangeCallbacks.add(callback)
@@ -177,9 +179,11 @@ public class AudioStreamManager {
      * Listens for audio capturer change events. When there is any audio capturer change,
      * registered clients will receive the callback.
      *
+     * If the audio service cannot register the listener, the system logs the error.
+     *
      * @param { Callback1Argument<AudioCapturerChangeInfoArray> } callback - Callback invoked for the audio capturer change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -196,10 +200,10 @@ public class AudioStreamManager {
                     dispatchCapturerChange(infos.toAudioCapturerChangeInfoArray())
                 }
                 let lambdaData = Callback1Param<CArrAudioCapturerChangeInfo, Unit>(wrapper)
-                var errorCode = SUCCESS_CODE
-                // 0: CAPTURER_CHANGE
-                unsafe { FfiMMAASMOn(getID(), 0, lambdaData.getID(), inout errorCode) }
-                checkRet(errorCode, "[AudioStreamManager] onAudioCapturerChange:")
+                let errorCode = unsafe { FfiMMAASMSubscribe(getID(), 0, lambdaData.getID()) }
+                if (!audioCallbackRegistered(errorCode, "[AudioStreamManager] onAudioCapturerChange:")) {
+                    return
+                }
                 audioStreamManagerImpl.capturerChangeRegistered = true
             }
             audioStreamManagerImpl.capturerChangeCallbacks.add(callback)

@@ -436,9 +436,10 @@ public class AudioCapturer {
     /**
      * Subscribes input device change event callback.
      * The event is triggered when input device change for this stream.
+     * If the audio service cannot register the listener, the system logs the error.
      *
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -466,9 +467,10 @@ public class AudioCapturer {
     /**
      * Subscribes audio capturer info change event callback.
      * The event is triggered when input device change for this stream.
+     * If the audio service cannot register the listener, the system logs the error.
      *
      * @param { Callback1Argument<AudioCapturerChangeInfo> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -533,18 +535,26 @@ public class AudioCapturer {
                 addListener(callbacks, callback)
                 return
             }
-            let callbacks = ArrayList<CallbackObject>()
             let wrapper = {ctype: CT => dispatch<T>(callbackType, ctor(ctype))}
-            subscribe(callbackType, INVALID_FRAME, Callback1Param<CT, Unit>(wrapper).getID())
+            let callbackId = Callback1Param<CT, Unit>(wrapper).getID()
+            let errorCode = subscribeNative(callbackType, INVALID_FRAME, callbackId)
+            if (!audioCallbackRegistered(errorCode, "[AudioCapturer] on:")) {
+                return
+            }
+            let callbacks = ArrayList<CallbackObject>()
             callbacks.add(callback)
             audioCapturerImpl.callbackMap[callbackType] = callbacks
         }
     }
 
     private func subscribe(callbackType: Int32, frame: Int64, callbackId: Int64): Unit {
+        checkRet(subscribeNative(callbackType, frame, callbackId), "[AudioCapturer] on:")
+    }
+
+    private func subscribeNative(callbackType: Int32, frame: Int64, callbackId: Int64): Int32 {
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAAudioCapturerSubscribe(getID(), callbackType, callbackId, frame, inout errorCode) }
-        checkRet(errorCode, "[AudioCapturer] on:")
+        errorCode
     }
 
     private func addListener(callbacks: ArrayList<CallbackObject>, callback: CallbackObject): Unit {

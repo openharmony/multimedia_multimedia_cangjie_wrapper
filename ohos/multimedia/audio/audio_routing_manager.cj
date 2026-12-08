@@ -79,6 +79,7 @@ public class AudioRoutingManager {
      * @param { DeviceFlag } deviceFlag - Audio device flag.
      * @param { Callback1Argument<DeviceChangeAction> } callback - Callback used to obtain the device update details.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -93,9 +94,9 @@ public class AudioRoutingManager {
             if (!audioRoutingManagerImpl.deviceChangeRegistered) {
                 let wrapper = { action: CDeviceChangeAction => dispatchDeviceChange(DeviceChangeAction(action)) }
                 let lambdaData = Callback1Param<CDeviceChangeAction, Unit>(wrapper)
-                var errorCode = SUCCESS_CODE
-                // 0: DEVICE_CHANGE
-                unsafe { FfiMMAARMOnWithFlags(getID(), 0, lambdaData.getID(), deviceFlag.getValue(), inout errorCode) }
+                let errorCode = unsafe {
+                    FfiMMAARMSubscribeDeviceChange(getID(), deviceFlag.getValue(), lambdaData.getID())
+                }
                 checkRet(errorCode, "[AudioRoutingManager] onDeviceChange:")
                 audioRoutingManagerImpl.deviceChangeRegistered = true
             }
@@ -132,6 +133,7 @@ public class AudioRoutingManager {
      * @param { DeviceUsage } deviceUsage - Audio device usage.
      * @param { Callback1Argument<DeviceChangeAction> } callback - Callback used to obtain the device update details.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -146,9 +148,9 @@ public class AudioRoutingManager {
             if (!audioRoutingManagerImpl.availableDeviceChangeRegistered) {
                 let wrapper = { action: CDeviceChangeAction => dispatchAvailableDeviceChange(DeviceChangeAction(action)) }
                 let lambdaData = Callback1Param<CDeviceChangeAction, Unit>(wrapper)
-                var errorCode = SUCCESS_CODE
-                // 1: AVAILABLE_DEVICE_CHANGE
-                unsafe { FfiMMAARMOn(getID(), 1, UInt32(deviceUsage.getValue()), lambdaData.getID(), inout errorCode) }
+                let errorCode = unsafe {
+                    FfiMMAARMSubscribeAvailableDeviceChange(getID(), UInt32(deviceUsage.getValue()), lambdaData.getID())
+                }
                 checkRet(errorCode, "[AudioRoutingManager] onAvailableDeviceChange:")
                 audioRoutingManagerImpl.availableDeviceChangeRegistered = true
             }
@@ -311,6 +313,7 @@ public class AudioRoutingManager {
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to obtain the
      *     changed preferred devices information.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -428,12 +431,8 @@ class AudioRoutingManagerImpl <: RemoteDataLite {
         dispatch: (AudioDeviceDescriptors) -> Unit): Unit {
         let wrapper = { devices: CArrDeviceDescriptor => dispatch(devices.toAudioDeviceDescriptors()) }
         let lambdaData = Callback1Param<CArrDeviceDescriptor, Unit>(wrapper)
-        var errorCode = SUCCESS_CODE
-        // 2: PREFERRED_INPUT_DEVICE_CHANGE_FOR_CAPTURER_INFO
-        unsafe {
-            FfiMMAARMOnWithCapturerInfo(getID(), 2, lambdaData.getID(),
-                CAudioCapturerInfo(capturerInfo.capturerFlags, capturerInfo.source.getValue()), inout errorCode)
-        }
+        let nativeInfo = CAudioCapturerInfo(capturerInfo.capturerFlags, capturerInfo.source.getValue())
+        let errorCode = unsafe { FfiMMAARMSubscribePreferredInputDeviceChange(getID(), lambdaData.getID(), nativeInfo) }
         checkRet(errorCode, "[AudioRoutingManager] onPreferredInputDeviceChangeForCapturerInfo:")
         preferredInputDeviceChangeRegistered = true
     }

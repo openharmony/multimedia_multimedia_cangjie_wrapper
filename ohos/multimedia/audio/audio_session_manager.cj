@@ -161,9 +161,11 @@ public class AudioSessionManager {
      * Listens for audio session deactivated event. When the audio session is deactivated,
      * registered clients will receive the callback.
      *
+     * If the audio service cannot register the listener, the system logs the error.
+     *
      * @param { Callback1Argument<AudioSessionDeactivatedEvent> } callback -
      *     Callback invoked for the audio session deactivated event. [since 23]
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -182,7 +184,10 @@ public class AudioSessionManager {
                         AudioSessionDeactivatedReason.parse(infos.deactiveReason)))
                 }
                 let lambdaData = Callback1Param<CAudioSessionDeactiveEvent, Unit>(wrapper)
-                register(ASM_SESSION_DEACTIVATED_TYPE, 0, lambdaData.getID())
+                let errorCode = registerNative(ASM_SESSION_DEACTIVATED_TYPE, 0, lambdaData.getID())
+                if (!audioCallbackRegistered(errorCode, "[AudioSessionManager] onAudioSessionDeactivated:")) {
+                    return
+                }
                 audioSessionManagerImpl.registeredTypes.add(ASM_SESSION_DEACTIVATED)
             }
             callbacks.add(callback)
@@ -288,13 +293,17 @@ public class AudioSessionManager {
     }
 
     private func register(typeName: String, deviceUsage: UInt32, callbackId: Int64): Unit {
+        checkRet(registerNative(typeName, deviceUsage, callbackId), "[AudioSessionManager] register:")
+    }
+
+    private func registerNative(typeName: String, deviceUsage: UInt32, callbackId: Int64): Int32 {
         var errorCode = SUCCESS_CODE
         unsafe {
             try (t = LibC.mallocCString(typeName).asResource()) {
                 FfiMMAASeMSubscribe(getID(), t.value, deviceUsage, callbackId, inout errorCode)
             }
         }
-        checkRet(errorCode, "[AudioSessionManager] register:")
+        errorCode
     }
 
     private func dispatchSessionDeactivated(event: AudioSessionDeactivatedEvent): Unit {

@@ -771,7 +771,7 @@ public class AudioRenderer {
      * The event is triggered when output device change for this stream.
      *
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -789,7 +789,7 @@ public class AudioRenderer {
      * The event is triggered when output device change for this stream.
      *
      * @param { Callback1Argument<AudioStreamDeviceChangeInfo> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",

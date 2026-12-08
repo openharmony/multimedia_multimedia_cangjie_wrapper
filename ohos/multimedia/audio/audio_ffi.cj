@@ -85,7 +85,7 @@ foreign {
 
     func FfiMMAASMGetAudioEffectInfoArray(id: Int64, usage: Int32, errorCode: CPointer<Int32>): CArrI32
 
-    func FfiMMAASMOn(id: Int64, callbackType: Int32, callbackId: Int64, errCode: CPointer<Int32>): Unit
+    func FfiMMAASMSubscribe(id: Int64, callbackType: Int32, callbackId: Int64): Int32
 
     /**
      * AudioRoutingManager
@@ -102,12 +102,12 @@ foreign {
     func FfiMMAARMGetPreferredOutputDeviceForRendererInfoSync(id: Int64,
         rendererInfo: CAudioRendererInfo): CArrDeviceDescriptor
 
-    func FfiMMAARMOn(id: Int64, callbackType: Int32, deviceUsage: UInt32, callbackId: Int64, errCode: CPointer<Int32>): Unit
+    func FfiMMAARMSubscribeAvailableDeviceChange(id: Int64, deviceUsage: UInt32, callbackId: Int64): Int32
 
-    func FfiMMAARMOnWithFlags(id: Int64, callbackType: Int32, callbackId: Int64, flags: Int32, errCode: CPointer<Int32>): Unit
+    func FfiMMAARMSubscribeDeviceChange(id: Int64, flags: Int32, callbackId: Int64): Int32
 
-    func FfiMMAARMOnWithCapturerInfo(id: Int64, callbackType: Int32, callbackId: Int64, Info: CAudioCapturerInfo,
-        errorCode: CPointer<Int32>): Unit
+    func FfiMMAARMSubscribePreferredInputDeviceChange(id: Int64, callbackId: Int64,
+        capturerInfo: CAudioCapturerInfo): Int32
 
     func FfiMMAARMSubscribePreferredOutputDeviceChange(id: Int64, callbackId: Int64,
         rendererInfo: CAudioRendererInfo): Int32
@@ -142,7 +142,7 @@ foreign {
 
     func FfiMMAAVGMGetMaxAmplitudeForInputDeviceById(id: Int64, deviceId: Int32, ret: CPointer<Int32>): Float32
 
-    func FfiMMAAVGMOn(id: Int64, callbackType: Int32, callbackId: Int64, errorCode: CPointer<Int32>): Unit
+    func FfiMMAAVGMSubscribe(id: Int64, callbackType: Int32, callbackId: Int64): Int32
 
     /**
      * AudioRenderer
