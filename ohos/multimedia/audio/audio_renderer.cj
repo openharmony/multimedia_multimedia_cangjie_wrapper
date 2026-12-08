@@ -560,6 +560,10 @@ public class AudioRenderer {
     public func setChannelBlendMode(mode: ChannelBlendMode): Unit {
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAARSetChannelBlendMode(getID(), mode.getValue(), inout errorCode) }
+        if (errorCode == ERR_SYSTEM) {
+            AUDIO_LOG.error("setChannelBlendMode: AudioRenderer is unavailable")
+            return
+        }
         checkRet(errorCode, "[AudioRenderer] setChannelBlendMode:")
     }
 
