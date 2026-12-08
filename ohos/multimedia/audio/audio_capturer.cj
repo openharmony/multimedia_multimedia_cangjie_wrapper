@@ -515,7 +515,7 @@ public class AudioCapturer {
      * more data.
      *
      * @param { Callback1Argument<ArrayBuffer> } callback - Callback with the buffer to read.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown if subscribing to audio data read events fails.
      */
     @!APILevel[
         since: "26.1.0",
