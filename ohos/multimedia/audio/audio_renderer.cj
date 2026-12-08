@@ -29,18 +29,18 @@ const MIN_PLAYBACK_SPEED: Float64 = 0.125
 const MAX_PLAYBACK_SPEED: Float64 = 4.0
 
 enum AudioRendererCallbackType {
-    AR_AUDIO_INTERRUPT | AR_MARK_REACH | AR_PERIOD_REACH | AR_STATE_CHANGE | AR_OUTPUT_DEVICE_CHANGE |
-        AR_OUTPUT_DEVICE_CHANGE_WITH_INFO | AR_WRITE_DATA
+    AudioInterrupt | MarkReach | PeriodReach | StateChange | OutputDeviceChange |
+        OutputDeviceChangeWithInfo | WriteData
 
     func getValue(): Int32 {
         match (this) {
-            case AR_AUDIO_INTERRUPT => 0
-            case AR_MARK_REACH => 1
-            case AR_PERIOD_REACH => 2
-            case AR_STATE_CHANGE => 3
-            case AR_OUTPUT_DEVICE_CHANGE => 4
-            case AR_OUTPUT_DEVICE_CHANGE_WITH_INFO => 5
-            case AR_WRITE_DATA => 6
+            case AudioInterrupt => 0
+            case MarkReach => 1
+            case PeriodReach => 2
+            case StateChange => 3
+            case OutputDeviceChange => 4
+            case OutputDeviceChangeWithInfo => 5
+            case WriteData => 6
         }
     }
 }
@@ -643,7 +643,7 @@ public class AudioRenderer {
         throwexception: true
     ]
     public func onAudioInterrupt(callback: Callback1Argument<InterruptEvent>): Unit {
-        commonSubscribe<CInterruptEvent, InterruptEvent>(AudioRendererCallbackType.AR_AUDIO_INTERRUPT, callback,
+        commonSubscribe<CInterruptEvent, InterruptEvent>(AudioRendererCallbackType.AudioInterrupt, callback,
             {info: CInterruptEvent => info.toInterruptEvent()})
     }
 
@@ -657,7 +657,7 @@ public class AudioRenderer {
         syscap: "SystemCapability.Multimedia.Audio.Interrupt"
     ]
     public func offAudioInterrupt(callback!: ?Callback1Argument<InterruptEvent> = None): Unit {
-        off(AudioRendererCallbackType.AR_AUDIO_INTERRUPT, callback)
+        off(AudioRendererCallbackType.AudioInterrupt, callback)
     }
 
     /**
@@ -680,7 +680,7 @@ public class AudioRenderer {
             checkRet(ERR_INPUT_INVALID, "[AudioRenderer] onMarkReach:")
         }
         audioRendererImpl.markSubscription.register(callback, true) { callbackId =>
-            registerWithFrame(AudioRendererCallbackType.AR_MARK_REACH, frame, callbackId)
+            registerWithFrame(AudioRendererCallbackType.MarkReach, frame, callbackId)
         }
     }
 
@@ -695,7 +695,7 @@ public class AudioRenderer {
     ]
     public func offMarkReach(callback!: ?Callback1Argument<Int64> = None): Unit {
         audioRendererImpl.markSubscription.unregister(callback) { =>
-            unsafe { FfiMMAARUnsubscribeFrame(getID(), AudioRendererCallbackType.AR_MARK_REACH.getValue()) }
+            unsafe { FfiMMAARUnsubscribeFrame(getID(), AudioRendererCallbackType.MarkReach.getValue()) }
         }
     }
 
@@ -719,7 +719,7 @@ public class AudioRenderer {
             return
         }
         let registered = audioRendererImpl.periodSubscription.register(callback, false) { callbackId =>
-            registerWithFrame(AudioRendererCallbackType.AR_PERIOD_REACH, frame, callbackId)
+            registerWithFrame(AudioRendererCallbackType.PeriodReach, frame, callbackId)
         }
         if (!registered) {
             AUDIO_LOG.debug("AudioRenderer periodReach is already subscribed")
@@ -737,7 +737,7 @@ public class AudioRenderer {
     ]
     public func offPeriodReach(callback!: ?Callback1Argument<Int64> = None): Unit {
         audioRendererImpl.periodSubscription.unregister(callback) { =>
-            unsafe { FfiMMAARUnsubscribeFrame(getID(), AudioRendererCallbackType.AR_PERIOD_REACH.getValue()) }
+            unsafe { FfiMMAARUnsubscribeFrame(getID(), AudioRendererCallbackType.PeriodReach.getValue()) }
         }
     }
 
@@ -751,7 +751,7 @@ public class AudioRenderer {
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
     public func onStateChange(callback: Callback1Argument<AudioState>): Unit {
-        commonSubscribe<Int32, AudioState>(AudioRendererCallbackType.AR_STATE_CHANGE, callback,
+        commonSubscribe<Int32, AudioState>(AudioRendererCallbackType.StateChange, callback,
             {state: Int32 => AudioState.parse(state)})
     }
 
@@ -765,7 +765,7 @@ public class AudioRenderer {
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
     public func offStateChange(callback!: ?Callback1Argument<AudioState> = None): Unit {
-        off(AudioRendererCallbackType.AR_STATE_CHANGE, callback)
+        off(AudioRendererCallbackType.StateChange, callback)
     }
 
     /**
@@ -781,7 +781,7 @@ public class AudioRenderer {
         throwexception: true
     ]
     public func onOutputDeviceChange(callback: Callback1Argument<AudioDeviceDescriptors>): Unit {
-        commonSubscribe<CArrDeviceDescriptor, AudioDeviceDescriptors>(AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE,
+        commonSubscribe<CArrDeviceDescriptor, AudioDeviceDescriptors>(AudioRendererCallbackType.OutputDeviceChange,
             callback,
             {devices: CArrDeviceDescriptor => devices.toAudioDeviceDescriptors()})
     }
@@ -800,7 +800,7 @@ public class AudioRenderer {
     ]
     public func onOutputDeviceChangeWithInfo(callback: Callback1Argument<AudioStreamDeviceChangeInfo>): Unit {
         commonSubscribe<CAudioStreamDeviceChangeInfo, AudioStreamDeviceChangeInfo>(
-            AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE_WITH_INFO, callback,
+            AudioRendererCallbackType.OutputDeviceChangeWithInfo, callback,
             {info: CAudioStreamDeviceChangeInfo => AudioStreamDeviceChangeInfo(info)})
     }
 
@@ -814,7 +814,7 @@ public class AudioRenderer {
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public func offOutputDeviceChange(callback!: ?Callback1Argument<AudioDeviceDescriptors> = None): Unit {
-        off(AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE, callback)
+        off(AudioRendererCallbackType.OutputDeviceChange, callback)
     }
 
     /**
@@ -827,7 +827,7 @@ public class AudioRenderer {
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
     public func offOutputDeviceChangeWithInfo(callback!: ?Callback1Argument<AudioStreamDeviceChangeInfo> = None): Unit {
-        off(AudioRendererCallbackType.AR_OUTPUT_DEVICE_CHANGE_WITH_INFO, callback)
+        off(AudioRendererCallbackType.OutputDeviceChangeWithInfo, callback)
     }
 
     /**
@@ -843,7 +843,7 @@ public class AudioRenderer {
         throwexception: true
     ]
     public func onWriteData(callback: AudioRendererWriteDataCallback): Unit {
-        let key = AudioRendererCallbackType.AR_WRITE_DATA.getValue()
+        let key = AudioRendererCallbackType.WriteData.getValue()
         synchronized(audioRendererImpl.writeRegistrationMutex) {
             if (audioRendererImpl.addWriteDataListenerIfRegistered(key, callback)) {
                 return
@@ -867,7 +867,7 @@ public class AudioRenderer {
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
     public func offWriteData(callback!: ?AudioRendererWriteDataCallback = None): Unit {
-        off(AudioRendererCallbackType.AR_WRITE_DATA, callback)
+        off(AudioRendererCallbackType.WriteData, callback)
     }
 
     private func off<T>(callbackType: AudioRendererCallbackType, callback: ?T): Unit where T <: CallbackObject {
@@ -930,7 +930,7 @@ public class AudioRenderer {
     }
 
     private func writeDataCallbackId(): Int64 {
-        let key = AudioRendererCallbackType.AR_WRITE_DATA.getValue()
+        let key = AudioRendererCallbackType.WriteData.getValue()
         let wrapper: (CArrUI8) -> Int32 = {buffer: CArrUI8 =>
             let callbacks = synchronized(audioRendererImpl.listMutex) {
                 (audioRendererImpl.callbackMap.get(key) ?? ArrayList<CallbackObject>()).toArray()
