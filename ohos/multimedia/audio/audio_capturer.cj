@@ -378,10 +378,12 @@ public class AudioCapturer {
      * Subscribes audio state change event callback.
      *
      * @param { Callback1Argument<AudioState> } callback - Callback used to listen for the audio state change event.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func onStateChange(callback: Callback1Argument<AudioState>): Unit {
         commonSubscribe1Arg(CAPTURER_CALLBACK_STATE_CHANGE, callback) {state: Int32 =>
@@ -406,7 +408,7 @@ public class AudioCapturer {
      * triggered when audio recording is interrupted.
      *
      * @param { Callback1Argument<InterruptEvent> } callback - Callback used to listen for interrupt callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",

@@ -230,10 +230,12 @@ public class AudioCapturer {
      * Subscribes audio state change event callback.
      *
      * @param { Callback1Argument<AudioState> } callback - Callback used to listen for the audio state change event.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func onStateChange(_: Callback1Argument<AudioState>): Unit {}
     /**
@@ -251,7 +253,7 @@ public class AudioCapturer {
      * triggered when audio recording is interrupted.
      *
      * @param { Callback1Argument<InterruptEvent> } callback - Callback used to listen for interrupt callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1148,7 +1150,7 @@ public class AudioRenderer {
      * triggered when audio playback is interrupted.
      *
      * @param { Callback1Argument<InterruptEvent> } callback - Callback used to listen for interrupt callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1220,10 +1222,12 @@ public class AudioRenderer {
      * Subscribes audio renderer state change event callback.
      *
      * @param { Callback1Argument<AudioState> } callback - Callback invoked when state change.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func onStateChange(_: Callback1Argument<AudioState>): Unit {}
     /**
