@@ -289,16 +289,13 @@ public class AudioRoutingManager {
         throwexception: true
     ]
     public func getPreferredOutputDeviceForRendererInfoSync(rendererInfo: AudioRendererInfo): AudioDeviceDescriptors {
-        var errorCode = SUCCESS_CODE
-        let cDevices: CArrDeviceDescriptor
-        unsafe {
-            cDevices = FfiMMAARMGetPreferredOutputDeviceForRendererInfo(getID(),
-                CAudioRendererInfo(rendererInfo.usage.getValue(), rendererInfo.rendererFlags), inout errorCode)
+        let nativeInfo = CAudioRendererInfo(rendererInfo.usage.getValue(), rendererInfo.rendererFlags)
+        let cDevices = unsafe { FfiMMAARMGetPreferredOutputDeviceForRendererInfoSync(getID(), nativeInfo) }
+        try {
+            cDevices.toAudioDeviceDescriptors()
+        } finally {
+            freeCArrDeviceDescriptor(cDevices)
         }
-        checkRet(errorCode, "[AudioRoutingManager] getPreferredOutputDeviceForRendererInfoSync:")
-        let inputDevices = cDevices.toAudioDeviceDescriptors()
-        freeCArrDeviceDescriptor(cDevices)
-        inputDevices
     }
 
     /**

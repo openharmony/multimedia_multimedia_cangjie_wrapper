@@ -95,8 +95,8 @@ foreign {
     func FfiMMAARMGetPreferredInputDeviceForCapturerInfo(id: Int64, capturerInfo: CAudioCapturerInfo,
         errorCode: CPointer<Int32>): CArrDeviceDescriptor
 
-    func FfiMMAARMGetPreferredOutputDeviceForRendererInfo(id: Int64, rendererInfo: CAudioRendererInfo,
-        errorCode: CPointer<Int32>): CArrDeviceDescriptor
+    func FfiMMAARMGetPreferredOutputDeviceForRendererInfoSync(id: Int64,
+        rendererInfo: CAudioRendererInfo): CArrDeviceDescriptor
 
     func FfiMMAARMOn(id: Int64, callbackType: Int32, deviceUsage: UInt32, callbackId: Int64, errCode: CPointer<Int32>): Unit
 
