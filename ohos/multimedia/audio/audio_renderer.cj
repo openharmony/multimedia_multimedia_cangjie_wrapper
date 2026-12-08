@@ -368,6 +368,10 @@ public class AudioRenderer {
         }
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAARSetSpeed(getID(), speed, inout errorCode) }
+        if (errorCode == ERR_SYSTEM) {
+            AUDIO_LOG.error("setSpeed: AudioRenderer is unavailable")
+            return
+        }
         checkRet(errorCode, "[AudioRenderer] setSpeed:")
     }
 
@@ -463,6 +467,10 @@ public class AudioRenderer {
         }
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAARSetVolumeWithRamp(getID(), volume, duration, inout errorCode) }
+        if (errorCode == ERR_SYSTEM) {
+            AUDIO_LOG.error("setVolumeWithRamp: AudioRenderer is unavailable")
+            return
+        }
         checkRet(errorCode, "[AudioRenderer] setVolumeWithRamp:")
     }
 
