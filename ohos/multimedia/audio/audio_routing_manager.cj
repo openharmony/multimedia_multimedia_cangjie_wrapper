@@ -53,7 +53,8 @@ public class AudioRoutingManager {
      * Obtains the audio devices with a specific flag. This API returns the result synchronously.
      *
      * @param { DeviceFlag } deviceFlag - Audio device flag.
-     * @returns { AudioDeviceDescriptors } Device list.
+     * @returns { ?AudioDeviceDescriptors } Device list.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -61,14 +62,14 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getDevicesSync(deviceFlag: DeviceFlag): AudioDeviceDescriptors {
+    public func getDevicesSync(deviceFlag: DeviceFlag): ?AudioDeviceDescriptors {
         var errorCode = SUCCESS_CODE
-        let cDevices: CArrDeviceDescriptor
-        unsafe { cDevices = FfiMMAARMGetDevices(getID(), deviceFlag.getValue(), inout errorCode) }
-        checkRet(errorCode, "[AudioRoutingManager] getDevicesSync:")
-        let inputDevices = cDevices.toAudioDeviceDescriptors()
-        freeCArrDeviceDescriptor(cDevices)
-        inputDevices
+        let result = unsafe { FfiMMAARMGetDevicesSync(getID(), deviceFlag.getValue(), inout errorCode) }
+        try {
+            audioQueryResult(errorCode, result) { value => value.toAudioDeviceDescriptors() }
+        } finally {
+            freeCArrDeviceDescriptor(result)
+        }
     }
 
     /**
@@ -232,7 +233,8 @@ public class AudioRoutingManager {
      * Obtains the available audio devices. This API returns the result synchronously.
      *
      * @param { DeviceUsage } deviceUsage - Audio device type (classified by usage).
-     * @returns { AudioDeviceDescriptors } Device list.
+     * @returns { ?AudioDeviceDescriptors } Device list.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -240,21 +242,24 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getAvailableDevices(deviceUsage: DeviceUsage): AudioDeviceDescriptors {
+    public func getAvailableDevices(deviceUsage: DeviceUsage): ?AudioDeviceDescriptors {
         var errorCode = SUCCESS_CODE
-        let cDevices: CArrDeviceDescriptor
-        unsafe { cDevices = FfiMMAARMGetAvailableDevices(getID(), UInt32(deviceUsage.getValue()), inout errorCode) }
-        checkRet(errorCode, "[AudioRoutingManager] getAvailableDevices:")
-        let inputDevices = cDevices.toAudioDeviceDescriptors()
-        freeCArrDeviceDescriptor(cDevices)
-        inputDevices
+        let result = unsafe {
+            FfiMMAARMGetAvailableDevicesSync(getID(), UInt32(deviceUsage.getValue()), inout errorCode)
+        }
+        try {
+            audioQueryResult(errorCode, result) { value => value.toAudioDeviceDescriptors() }
+        } finally {
+            freeCArrDeviceDescriptor(result)
+        }
     }
 
     /**
      * Gets preferred input device for target audio capturer info.
      *
      * @param { AudioCapturerInfo } capturerInfo - Audio capturer information.
-     * @returns { AudioDeviceDescriptors } Information about the input device with the highest priority.
+     * @returns { ?AudioDeviceDescriptors } Information about the input device with the highest priority.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -262,17 +267,17 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getPreferredInputDeviceForCapturerInfoSync(capturerInfo: AudioCapturerInfo): AudioDeviceDescriptors {
+    public func getPreferredInputDeviceForCapturerInfoSync(capturerInfo: AudioCapturerInfo): ?AudioDeviceDescriptors {
+        let nativeInfo = CAudioCapturerInfo(capturerInfo.capturerFlags, capturerInfo.source.getValue())
         var errorCode = SUCCESS_CODE
-        let cDevices: CArrDeviceDescriptor
-        unsafe {
-            cDevices = FfiMMAARMGetPreferredInputDeviceForCapturerInfo(getID(),
-                CAudioCapturerInfo(capturerInfo.capturerFlags, capturerInfo.source.getValue()), inout errorCode)
+        let result = unsafe {
+            FfiMMAARMGetPreferredInputDeviceForCapturerInfoSync(getID(), nativeInfo, inout errorCode)
         }
-        checkRet(errorCode, "[AudioRoutingManager] getPreferredInputDeviceForCapturerInfoSync:")
-        let inputDevices = cDevices.toAudioDeviceDescriptors()
-        freeCArrDeviceDescriptor(cDevices)
-        inputDevices
+        try {
+            audioQueryResult(errorCode, result) { value => value.toAudioDeviceDescriptors() }
+        } finally {
+            freeCArrDeviceDescriptor(result)
+        }
     }
 
     /**

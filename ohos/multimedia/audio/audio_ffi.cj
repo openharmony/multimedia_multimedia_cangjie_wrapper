@@ -46,9 +46,10 @@ foreign {
 
     func FfiMMAAudioCapturerRelease(id: Int64, errorCode: CPointer<Int32>): Unit
 
-    func FfiMMAAudioCapturerGetAudioCapturerChangeInfo(id: Int64, errorCode: CPointer<Int32>): CAudioCapturerChangeInfo
+    func FfiMMAAudioCapturerGetAudioCapturerChangeInfoSync(id: Int64,
+        errorCode: CPointer<Int32>): CAudioCapturerChangeInfo
 
-    func FfiMMAAudioCapturerGetInputDevices(id: Int64, errorCode: CPointer<Int32>): CArrDeviceDescriptor
+    func FfiMMAAudioCapturerGetInputDevicesSync(id: Int64, errorCode: CPointer<Int32>): CArrDeviceDescriptor
 
     func FfiMMAAudioCapturerSubscribe(id: Int64, callbackType: Int32, callbackId: Int64, frame: Int64,
         errCode: CPointer<Int32>): Unit
@@ -76,9 +77,11 @@ foreign {
      * AudioStreamManager
      * ASM is the abbreviation of AudioStreamManager
      */
-    func FfiMMAASMGetCurrentAudioRendererInfoArray(id: Int64, errorCode: CPointer<Int32>): CArrAudioRendererChangeInfo
+    func FfiMMAASMGetCurrentAudioRendererInfoArraySync(id: Int64,
+        errorCode: CPointer<Int32>): CArrAudioRendererChangeInfo
 
-    func FfiMMAASMGetCurrentAudioCapturerInfoArray(id: Int64, errorCode: CPointer<Int32>): CArrAudioCapturerChangeInfo
+    func FfiMMAASMGetCurrentAudioCapturerInfoArraySync(id: Int64,
+        errorCode: CPointer<Int32>): CArrAudioCapturerChangeInfo
 
     func FfiMMAASMGetAudioEffectInfoArray(id: Int64, usage: Int32, errorCode: CPointer<Int32>): CArrI32
 
@@ -88,11 +91,12 @@ foreign {
      * AudioRoutingManager
      * ARM is the abbreviation of AudioRoutingManager
      */
-    func FfiMMAARMGetDevices(id: Int64, deviceFlag: Int32, errorCode: CPointer<Int32>): CArrDeviceDescriptor
+    func FfiMMAARMGetDevicesSync(id: Int64, deviceFlag: Int32, errorCode: CPointer<Int32>): CArrDeviceDescriptor
 
-    func FfiMMAARMGetAvailableDevices(id: Int64, deviceUsage: UInt32, errorCode: CPointer<Int32>): CArrDeviceDescriptor
+    func FfiMMAARMGetAvailableDevicesSync(id: Int64, deviceUsage: UInt32,
+        errorCode: CPointer<Int32>): CArrDeviceDescriptor
 
-    func FfiMMAARMGetPreferredInputDeviceForCapturerInfo(id: Int64, capturerInfo: CAudioCapturerInfo,
+    func FfiMMAARMGetPreferredInputDeviceForCapturerInfoSync(id: Int64, capturerInfo: CAudioCapturerInfo,
         errorCode: CPointer<Int32>): CArrDeviceDescriptor
 
     func FfiMMAARMGetPreferredOutputDeviceForRendererInfoSync(id: Int64,
@@ -170,7 +174,7 @@ foreign {
 
     func FfiMMAARGetAudioEffectMode(id: Int64, errorCode: CPointer<Int32>): Int32
 
-    func FfiMMAARGetCurrentOutputDevices(id: Int64, errorCode: CPointer<Int32>): CArrDeviceDescriptor
+    func FfiMMAARGetCurrentOutputDevicesSync(id: Int64, errorCode: CPointer<Int32>): CArrDeviceDescriptor
 
     func FfiMMAARGetMaxStreamVolume(id: Int64, errorCode: CPointer<Int32>): Float64
 

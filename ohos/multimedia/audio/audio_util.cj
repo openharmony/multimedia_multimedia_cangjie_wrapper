@@ -66,6 +66,19 @@ func checkRet(errCode: Int32, message: String): Unit {
     }
 }
 
+func audioQueryResult<C, T>(errorCode: Int32, value: C, convert: (C) -> T): ?T where C <: CType {
+    if (errorCode != SUCCESS_CODE) {
+        AUDIO_LOG.error("Audio query failed, code: ${errorCode}")
+        return None
+    }
+    try {
+        Some(convert(value))
+    } catch (_: BusinessException) {
+        AUDIO_LOG.error("Failed to convert audio query result")
+        None
+    }
+}
+
 @C
 struct CAudioStreamInfo {
     CAudioStreamInfo(

@@ -29,20 +29,16 @@ const AUDIO_MANAGER_CALLBACK_AUDIO_SCENE_CHANGE: Int32 = 0
 /**
  * Obtains an {@link AudioManager} instance.
  *
- * @returns { AudioManager } this {@link AudioManager} object.
+ * @returns { ?AudioManager } this {@link AudioManager} object, or None if the manager cannot be obtained.
  */
 @!APILevel[
     since: "26.1.0",
     syscap: "SystemCapability.Multimedia.Audio.Core"
 ]
-public func getAudioManager(): AudioManager {
+public func getAudioManager(): ?AudioManager {
     var errorCode = SUCCESS_CODE
-    let id: Int64
-    unsafe { id = FfiMMACreateAudioManager(inout errorCode) }
-    if (errorCode != SUCCESS_CODE) {
-        throw BusinessException(errorCode, "Create AudioManager failed")
-    }
-    AudioManager(id)
+    let result = unsafe { FfiMMACreateAudioManager(inout errorCode) }
+    audioQueryResult(errorCode, result) { value => AudioManager(value) }
 }
 
 /**
@@ -121,73 +117,61 @@ public class AudioManager {
     /**
      * Obtains an AudioVolumeManager instance.
      *
-     * @returns { AudioVolumeManager } AudioVolumeManager instance.
+     * @returns { ?AudioVolumeManager } AudioVolumeManager instance, or None if the manager cannot be obtained.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Volume"
     ]
-    public func getVolumeManager(): AudioVolumeManager {
+    public func getVolumeManager(): ?AudioVolumeManager {
         var errorCode = SUCCESS_CODE
-        let id: Int64
-        unsafe { id = FfiMMAAudioManagerGetVolumeManager(getID(), inout errorCode) }
-        // errorCode is set to CJ_ERR_SYSTEM when the FFI fails to create the manager instance.
-        checkRet(errorCode, "[AudioManager] getVolumeManager:")
-        AudioVolumeManager(id)
+        let result = unsafe { FfiMMAAudioManagerGetVolumeManager(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => AudioVolumeManager(value) }
     }
 
     /**
      * Obtains an AudioRoutingManager instance.
      *
-     * @returns { AudioRoutingManager } AudioRoutingManager instance.
+     * @returns { ?AudioRoutingManager } AudioRoutingManager instance, or None if the manager cannot be obtained.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getRoutingManager(): AudioRoutingManager {
+    public func getRoutingManager(): ?AudioRoutingManager {
         var errorCode = SUCCESS_CODE
-        let id: Int64
-        unsafe { id = FfiMMAAudioManagerGetRoutingManager(getID(), inout errorCode) }
-        // errorCode is set to CJ_ERR_SYSTEM when the FFI fails to create the manager instance.
-        checkRet(errorCode, "[AudioManager] getRoutingManager:")
-        AudioRoutingManager(id)
+        let result = unsafe { FfiMMAAudioManagerGetRoutingManager(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => AudioRoutingManager(value) }
     }
 
     /**
      * Obtains an AudioSessionManager instance.
      *
-     * @returns { AudioSessionManager } AudioSessionManager instance.
+     * @returns { ?AudioSessionManager } AudioSessionManager instance, or None if the manager cannot be obtained.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Core"
     ]
-    public func getSessionManager(): AudioSessionManager {
+    public func getSessionManager(): ?AudioSessionManager {
         var errorCode = SUCCESS_CODE
-        let id: Int64
-        unsafe { id = FfiMMAAudioManagerGetSessionManager(getID(), inout errorCode) }
-        // errorCode is set to CJ_ERR_SYSTEM when the FFI fails to create the manager instance.
-        checkRet(errorCode, "[AudioManager] getSessionManager:")
-        AudioSessionManager(id)
+        let result = unsafe { FfiMMAAudioManagerGetSessionManager(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => AudioSessionManager(value) }
     }
 
     /**
      * Obtains an AudioStreamManager instance.
      *
-     * @returns { AudioStreamManager } AudioStreamManager instance.
+     * @returns { ?AudioStreamManager } AudioStreamManager instance, or None if the manager cannot be obtained.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Core"
     ]
-    public func getStreamManager(): AudioStreamManager {
+    public func getStreamManager(): ?AudioStreamManager {
         var errorCode = SUCCESS_CODE
-        let id: Int64
-        unsafe { id = FfiMMAAudioManagerGetStreamManager(getID(), inout errorCode) }
-        // errorCode is set to CJ_ERR_SYSTEM when the FFI fails to create the manager instance.
-        checkRet(errorCode, "[AudioManager] getStreamManager:")
-        AudioStreamManager(id)
+        let result = unsafe { FfiMMAAudioManagerGetStreamManager(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => AudioStreamManager(value) }
     }
 
     /**
