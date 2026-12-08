@@ -17,6 +17,7 @@
 
 package ohos.multimedia.media
 
+import ohos.array_buffer.ArrayBuffer
 import ohos.callback_invoke.{Callback1Argument, Callback2Argument, Callback3ArgumentWithReturn}
 import ohos.business_exception.BusinessException
 import ohos.labels.APILevel
@@ -26,9 +27,9 @@ import std.deriving.Derive
 
 class AVDataSrcDescriptorImpl {
     var fileSize_: Int64
-    var callback_: Callback3ArgumentWithReturn<Array<UInt8>, UInt32, Int64, Int32>
+    var callback_: Callback3ArgumentWithReturn<ArrayBuffer, UInt32, Int64, Int32>
 
-    init(fileSize: Int64, callback: Callback3ArgumentWithReturn<Array<UInt8>, UInt32, Int64, Int32>) {
+    init(fileSize: Int64, callback: Callback3ArgumentWithReturn<ArrayBuffer, UInt32, Int64, Int32>) {
         this.fileSize_ = fileSize
         this.callback_ = callback
     }
@@ -75,7 +76,7 @@ public class AVDataSrcDescriptor {
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Media.AVPlayer"
     ]
-    public mut prop callback: Callback3ArgumentWithReturn<Array<UInt8>, UInt32, Int64, Int32> {
+    public mut prop callback: Callback3ArgumentWithReturn<ArrayBuffer, UInt32, Int64, Int32> {
         get() {
             return avDataSrcDescriptorImpl.callback_
         }
@@ -88,7 +89,7 @@ public class AVDataSrcDescriptor {
      * AVDataSrcDescriptor constructor.
      *
      * @param { Int64 } fileSize - Size of the file, in bytes. The value **-1** means the file size is unknown.
-     * @param { Callback3ArgumentWithReturn<Array<UInt8>, UInt32, Int64, Int32> } callback - Callback function
+     * @param { Callback3ArgumentWithReturn<ArrayBuffer, UInt32, Int64, Int32> } callback - Callback function
      *     implemented by users, which is used to fill data.
      */
     @!APILevel[
@@ -97,7 +98,7 @@ public class AVDataSrcDescriptor {
     ]
     public init(
         fileSize: Int64,
-        callback: Callback3ArgumentWithReturn<Array<UInt8>, UInt32, Int64, Int32>
+        callback: Callback3ArgumentWithReturn<ArrayBuffer, UInt32, Int64, Int32>
     ) {
         this.avDataSrcDescriptorImpl = AVDataSrcDescriptorImpl(fileSize, callback)
     }

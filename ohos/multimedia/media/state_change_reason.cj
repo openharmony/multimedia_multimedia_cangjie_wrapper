@@ -17,7 +17,6 @@
 
 package ohos.multimedia.media
 
-import ohos.business_exception.BusinessException
 import ohos.labels.APILevel
 
 import std.deriving.Derive

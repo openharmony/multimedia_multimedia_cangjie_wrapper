@@ -21,9 +21,9 @@
 
 package ohos.multimedia.media
 
-import ohos.business_exception.BusinessException
-import ohos.ffi.CArrI32
-import ohos.multimedia.audio.{AudioRendererRate, InterruptMode}
+import ohos.ffi.{CArrI32, cArr2cjArr}
+import ohos.multimedia.audio.{AudioCapturerChangeInfo, AudioDeviceDescriptor,
+    AudioStreamDeviceChangeInfo}
 
 import std.collection.{HashMap, ArrayList}
 
@@ -66,43 +66,55 @@ internal func cStringToOpt(value: CString): ?String {
 }
 
 // ============================================================================
-// 二、audio 包枚举转换 helper（audio 枚举由正式 audio wrapper 提供，无法扩展）
+// 二、audio 事件对象转换：audio 包对事件类仅开放 protected 构造——protected 对
+// ohos.* 同模块的包可见（应用模块编译期拒绝），不进 audio 对外 API 面；枚举解析由
+// audio 包在 protected 构造内完成。media 与 audio 同属 ohos.* 模块，直接构造。
 // ============================================================================
 
-internal func interruptModeValue(mode: InterruptMode): Int32 {
-    // audio 底层 AudioStandard::InterruptMode：SHARE=0, INDEPENDENT=1
-    match (mode) {
-        case InterruptMode.ShareMode => 0
-        case InterruptMode.IndependentMode => 1
-        case _ => throw BusinessException(MEDIA_UNSUPPORTED_FORMAT, "The type is not supported.")
+internal func cStrToStr(value: CString): String {
+    match (cStringToOpt(value)) {
+        case Some(s) => s
+        case None => ""
     }
 }
 
-internal func interruptModeParse(value: Int32): InterruptMode {
-    match (value) {
-        case 0 => InterruptMode.ShareMode
-        case 1 => InterruptMode.IndependentMode
-        case _ => throw BusinessException(MEDIA_UNSUPPORTED_FORMAT, "The type is not supported.")
+// C 镜像（CFFI 出参/回调参数）→ audio 事件对象；只读转换，C 内存由 C++ 侧或 free() 释放
+internal func cDeviceDescriptorToAudio(c: CDeviceDescriptor): AudioDeviceDescriptor {
+    var sampleRates: Array<Int32> = Array<Int32>()
+    var channelCounts: Array<Int32> = Array<Int32>()
+    var channelMasks: Array<Int32> = Array<Int32>()
+    var encodingTypes: ?Array<Int32> = None
+    unsafe {
+        sampleRates = cArr2cjArr<Int32, Int32>(c.sampleRates.size, c.sampleRates.head, {i => i})
+        channelCounts = cArr2cjArr<Int32, Int32>(c.channelCounts.size, c.channelCounts.head, {i => i})
+        channelMasks = cArr2cjArr<Int32, Int32>(c.channelMasks.size, c.channelMasks.head, {i => i})
+        if (c.encodingTypes.hasValue && c.encodingTypes.arr.head.isNotNull()) {
+            encodingTypes = Some(cArr2cjArr<Int32, Int32>(c.encodingTypes.arr.size,
+                c.encodingTypes.arr.head, {i => i}))
+        }
     }
+    return AudioDeviceDescriptor(c.deviceType, c.deviceRole, c.id, cStrToStr(c.name),
+        cStrToStr(c.address), sampleRates, channelCounts, channelMasks, cStrToStr(c.displayName),
+        encodingTypes)
 }
 
-internal func audioRendererRateValue(rate: AudioRendererRate): Int32 {
-    // audio 底层 AudioStandard::AudioRendererRate：NORMAL=0, DOUBLE=1, HALF=2
-    match (rate) {
-        case AudioRendererRate.RateNormal => 0
-        case AudioRendererRate.RateDouble => 1
-        case AudioRendererRate.RateHalf => 2
-        case _ => throw BusinessException(MEDIA_UNSUPPORTED_FORMAT, "The type is not supported.")
+internal func cAudioStreamDeviceChangeInfoToAudio(c: CAudioStreamDeviceChangeInfo): AudioStreamDeviceChangeInfo {
+    var devices: Array<AudioDeviceDescriptor> = Array<AudioDeviceDescriptor>()
+    unsafe {
+        devices = cArr2cjArr<CDeviceDescriptor, AudioDeviceDescriptor>(c.deviceDescriptors.size,
+            c.deviceDescriptors.head, {d => cDeviceDescriptorToAudio(d)})
     }
+    return AudioStreamDeviceChangeInfo(devices, c.changeReason)
 }
 
-internal func audioRendererRateParse(value: Int32): AudioRendererRate {
-    match (value) {
-        case 0 => AudioRendererRate.RateNormal
-        case 1 => AudioRendererRate.RateDouble
-        case 2 => AudioRendererRate.RateHalf
-        case _ => throw BusinessException(MEDIA_UNSUPPORTED_FORMAT, "The type is not supported.")
+internal func cAudioCapturerChangeInfoToAudio(c: CAudioCapturerChangeInfo): AudioCapturerChangeInfo {
+    var devices: Array<AudioDeviceDescriptor> = Array<AudioDeviceDescriptor>()
+    unsafe {
+        devices = cArr2cjArr<CDeviceDescriptor, AudioDeviceDescriptor>(c.deviceDescriptors.size,
+            c.deviceDescriptors.head, {d => cDeviceDescriptorToAudio(d)})
     }
+    return AudioCapturerChangeInfo(c.streamId, c.audioCapturerInfo.source,
+        c.audioCapturerInfo.capturerFlags, devices, Some(c.muted))
 }
 
 // ContainerFormatType / CodecMimeType：C++ 侧为字符串（char*），按 ArkTS 字面量互转
@@ -261,6 +273,21 @@ protected struct CValueType {
 
 // cj_avplayer_utils.h: CMediaDescription（key: char*[]，value: CValueType[]，各 size 个）
 // key→ValueType 语义对照 C++ GetPlayer* 系列：frame_rate->DOUBLE；codec_mime/language/track_name/hdr_type->STRING；其余->INT
+// CValueType 槽位值按 key 分派转换（str 为 null 返回 None，key 不入 map）——
+// 供 CMediaDescription.toMap/toMapRead 复用，避免循环体内再嵌套导致深度超限
+internal func cMediaValueToValueType(keyStr: String, v: CValueType): ?ValueType {
+    match (keyStr) {
+        case "frame_rate" => Some(ValueType.DOUBLE(v.dou))
+        case "codec_mime" | "language" | "track_name" | "hdr_type" =>
+            if (!v.str.isNull()) {
+                Some(ValueType.STRING(v.str.toString()))
+            } else {
+                None<ValueType>
+            }
+        case _ => Some(ValueType.INT(v.number))
+    }
+}
+
 @C
 protected struct CMediaDescription {
     CMediaDescription(
@@ -289,13 +316,9 @@ protected struct CMediaDescription {
                     continue
                 }
                 let keyStr = k.toString()
-                match (keyStr) {
-                    case "frame_rate" => result[keyStr] = ValueType.DOUBLE(v.dou)
-                    case "codec_mime" | "language" | "track_name" | "hdr_type" =>
-                        if (!v.str.isNull()) {
-                            result[keyStr] = ValueType.STRING(v.str.toString())
-                        }
-                    case _ => result[keyStr] = ValueType.INT(v.number)
+                let val = cMediaValueToValueType(keyStr, v)
+                if (val.isSome()) {
+                    result[keyStr] = val.getOrThrow()
                 }
                 LibC.free(k)
                 if (!v.str.isNull()) {
@@ -322,13 +345,9 @@ protected struct CMediaDescription {
                     continue
                 }
                 let keyStr = k.toString()
-                match (keyStr) {
-                    case "frame_rate" => result[keyStr] = ValueType.DOUBLE(v.dou)
-                    case "codec_mime" | "language" | "track_name" | "hdr_type" =>
-                        if (!v.str.isNull()) {
-                            result[keyStr] = ValueType.STRING(v.str.toString())
-                        }
-                    case _ => result[keyStr] = ValueType.INT(v.number)
+                let val = cMediaValueToValueType(keyStr, v)
+                if (val.isSome()) {
+                    result[keyStr] = val.getOrThrow()
                 }
             }
         }
@@ -441,6 +460,58 @@ protected struct CArrCFloat {
 }
 
 // cj_avplayer_utils.h: CPlaybackInfo / CArrCPlaybackInfo（getPlaybackInfo，key 0~4）
+// 槽位内单值读取并入 result（读取后释放 malloc 的单值；空槽位跳过）——
+// 从 toPlaybackInfo 循环体拆出，避免深度超限
+internal func putServerIpSlot(value: CPointer<Unit>, result: HashMap<PlaybackInfoKey, ValueType>): Unit {
+    unsafe {
+        let strPtr = CPointer<CString>(value)
+        if (strPtr.isNull()) {
+            return
+        }
+        let v = strPtr.read()
+        LibC.free<CString>(strPtr)
+        if (!v.isNull()) {
+            result[PlaybackInfoKey.ServerIpAddress] = ValueType.STRING(v.toString())
+            LibC.free(v)
+        }
+    }
+}
+
+internal func putInt64Slot(value: CPointer<Unit>, key: PlaybackInfoKey,
+    result: HashMap<PlaybackInfoKey, ValueType>): Unit {
+    unsafe {
+        let v = CPointer<Int64>(value)
+        if (!v.isNull()) {
+            result[key] = ValueType.INT64(v.read())
+            LibC.free<Int64>(v)
+        }
+    }
+}
+
+internal func putInt32Slot(value: CPointer<Unit>, key: PlaybackInfoKey,
+    result: HashMap<PlaybackInfoKey, ValueType>): Unit {
+    unsafe {
+        let v = CPointer<Int32>(value)
+        if (!v.isNull()) {
+            result[key] = ValueType.INT(v.read())
+            LibC.free<Int32>(v)
+        }
+    }
+}
+
+// 单条 CPlaybackInfo 并入 result（消费式：读取后释放槽位内 malloc 的值；key 0~4 之外忽略）
+internal func putCPlaybackInfo(info: CPlaybackInfo, result: HashMap<PlaybackInfoKey, ValueType>): Unit {
+    let value = info.value
+    match (info.key) {
+        case 0 => putServerIpSlot(value, result)    // ServerIpAddress（槽位内为 char*）
+        case 1 => putInt64Slot(value, PlaybackInfoKey.AvgDownloadRate, result)
+        case 2 => putInt64Slot(value, PlaybackInfoKey.DownloadRate, result)
+        case 3 => putInt32Slot(value, PlaybackInfoKey.IsDownloading, result)
+        case 4 => putInt64Slot(value, PlaybackInfoKey.BufferDuration, result)
+        case _ => ()
+    }
+}
+
 @C
 protected struct CPlaybackInfo {
     CPlaybackInfo(
@@ -470,45 +541,7 @@ protected struct CArrCPlaybackInfo {
         }
         unsafe {
             for (i in 0..size) {
-                let info = infos.read(i)
-                let value = info.value
-                match (info.key) {
-                    case 0 =>    // ServerIpAddress（槽位内为 char*）
-                        let strPtr = CPointer<CString>(value)
-                        if (!strPtr.isNull()) {
-                            let v = strPtr.read()
-                            if (!v.isNull()) {
-                                result[PlaybackInfoKey.ServerIpAddress] = ValueType.STRING(v.toString())
-                                LibC.free(v)
-                            }
-                            LibC.free<CString>(strPtr)
-                        }
-                    case 1 =>    // AvgDownloadRate（int64）
-                        let v = CPointer<Int64>(value)
-                        if (!v.isNull()) {
-                            result[PlaybackInfoKey.AvgDownloadRate] = ValueType.INT64(v.read())
-                            LibC.free<Int64>(v)
-                        }
-                    case 2 =>    // DownloadRate（int64）
-                        let v = CPointer<Int64>(value)
-                        if (!v.isNull()) {
-                            result[PlaybackInfoKey.DownloadRate] = ValueType.INT64(v.read())
-                            LibC.free<Int64>(v)
-                        }
-                    case 3 =>    // IsDownloading（int32）
-                        let v = CPointer<Int32>(value)
-                        if (!v.isNull()) {
-                            result[PlaybackInfoKey.IsDownloading] = ValueType.INT(v.read())
-                            LibC.free<Int32>(v)
-                        }
-                    case 4 =>    // BufferDuration（int64）
-                        let v = CPointer<Int64>(value)
-                        if (!v.isNull()) {
-                            result[PlaybackInfoKey.BufferDuration] = ValueType.INT64(v.read())
-                            LibC.free<Int64>(v)
-                        }
-                    case _ => ()
-                }
+                putCPlaybackInfo(infos.read(i), result)
             }
             LibC.free<CPlaybackInfo>(infos)
         }
@@ -546,7 +579,7 @@ protected struct CPlayParameters {
     init(params: PlayParameters) {
         this.loop = params.loop
         this.rate = match (params.rate_) {
-            case Some(r) => audioRendererRateValue(r)
+            case Some(r) => r.getValue()
             case None => 0
         }
         this.leftVolume = params.leftVolume
@@ -1018,7 +1051,7 @@ protected struct CAVRecorderConfigV2 {
         this.rotation = config.rotation ?? INVALID_INT
     }
 
-    // 入站转换（getAVRecorderConfig 方向）：读取并释放 C++ malloc 内存；rotation 不回填（C++ 无字段，挂账）
+    // 入站转换（getAVRecorderConfig 方向）：读取并释放 C++ malloc 内存；rotation=-1 视为未设置不回填
     func toCJConfig(): AVRecorderConfig {
         let profile = profile.toCJProfile()
         let urlStr = url.toString()

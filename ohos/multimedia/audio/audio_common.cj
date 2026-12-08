@@ -90,6 +90,14 @@ public class AudioCapturerChangeInfo {
         audioCapturerChangeInfoImpl = AudioCapturerChangeInfoImpl(cInfo)
     }
 
+    // 跨包事件投递（ohos.multimedia.media 录制器回调等）：protected 对 ohos.* 同模块包
+    // 可见（应用模块编译期拒绝），不进入对外 API 面；source 取原始 Int32，枚举解析留在包内。
+    protected init(streamId: Int32, source: Int32, capturerFlags: Int32,
+        deviceDescriptors: AudioDeviceDescriptors, muted: ?Bool) {
+        audioCapturerChangeInfoImpl = AudioCapturerChangeInfoImpl(streamId, source, capturerFlags,
+            deviceDescriptors, muted)
+    }
+
     /**
      * Unique ID of an audio stream.
      */
@@ -159,6 +167,14 @@ class AudioCapturerChangeInfoImpl {
         }
         _muted = Some(cInfo.muted)
     }
+
+    init(streamId: Int32, source: Int32, capturerFlags: Int32,
+        deviceDescriptors: AudioDeviceDescriptors, muted: ?Bool) {
+        _streamId = streamId
+        _capturerInfo = AudioCapturerInfo(SourceType.parse(source), capturerFlags)
+        _deviceDescriptors = deviceDescriptors
+        _muted = muted
+    }
 }
 
 /**
@@ -173,6 +189,16 @@ public class AudioDeviceDescriptor {
 
     init(cDescriptor: CAudioDeviceDescriptor) {
         audioDeviceDescriptorImpl = AudioDeviceDescriptorImpl(cDescriptor)
+    }
+
+    // 跨包事件投递（ohos.multimedia.media 设备变化回调等）：protected 对 ohos.* 同模块包
+    // 可见（应用模块编译期拒绝），不进入对外 API 面；deviceType/deviceRole/encodingTypes
+    // 取原始 Int32，枚举解析留在包内。
+    protected init(deviceType: Int32, deviceRole: Int32, id: Int32, name: String, address: String,
+        sampleRates: Array<Int32>, channelCounts: Array<Int32>, channelMasks: Array<Int32>,
+        displayName: String, encodingTypes: ?Array<Int32>) {
+        audioDeviceDescriptorImpl = AudioDeviceDescriptorImpl(deviceType, deviceRole, id, name, address,
+            sampleRates, channelCounts, channelMasks, displayName, encodingTypes)
     }
 
     /**
@@ -363,6 +389,24 @@ class AudioDeviceDescriptorImpl {
         }
         _displayName = displayName
     }
+
+    init(deviceType: Int32, deviceRole: Int32, id: Int32, name: String, address: String,
+        sampleRates: Array<Int32>, channelCounts: Array<Int32>, channelMasks: Array<Int32>,
+        displayName: String, encodingTypes: ?Array<Int32>) {
+        _deviceType = DeviceType.parse(deviceType)
+        _deviceRole = DeviceRole.parse(deviceRole)
+        _id = id
+        _name = name
+        _address = address
+        _sampleRates = sampleRates
+        _channelCounts = channelCounts
+        _channelMasks = channelMasks
+        _displayName = displayName
+        _encodingTypes = match (encodingTypes) {
+            case Some(arr) => Some(arr.map({e => AudioEncodingType.parse(e)}))
+            case None => None
+        }
+    }
 }
 
 /**
@@ -499,6 +543,13 @@ public class AudioStreamDeviceChangeInfo {
         audioStreamDeviceChangeInfoImpl = AudioStreamDeviceChangeInfoImpl(cInfo)
     }
 
+    // 跨包事件投递（ohos.multimedia.media 播放器设备变化回调等）：protected 对 ohos.*
+    // 同模块包可见（应用模块编译期拒绝），不进入对外 API 面；changeReason 取原始 Int32，
+    // 枚举解析留在包内完成。
+    protected init(devices: AudioDeviceDescriptors, changeReason: Int32) {
+        audioStreamDeviceChangeInfoImpl = AudioStreamDeviceChangeInfoImpl(devices, changeReason)
+    }
+
     /**
      * Audio device descriptors after change.
      */
@@ -542,6 +593,11 @@ class AudioStreamDeviceChangeInfoImpl {
                 {i => AudioDeviceDescriptor(i)})
         }
         _changeReason = AudioStreamDeviceChangeReason.parse(cInfo.changeReason)
+    }
+
+    init(devices: AudioDeviceDescriptors, changeReason: Int32) {
+        _devices = devices
+        _changeReason = AudioStreamDeviceChangeReason.parse(changeReason)
     }
 }
 
