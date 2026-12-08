@@ -1171,7 +1171,6 @@ public class AudioRenderer {
      *
      * @param { Int64 } frame - Number of frames to trigger the event. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
-     * @throws { BusinessException } 401 - The frame value must be greater than 0.
      * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
