@@ -265,7 +265,9 @@ public class AudioRenderer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
-     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     * @throws { BusinessException } 6800103 - Reported through the callback if the current state does not allow
+     *     flushing.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer is unavailable.
      */
     @!APILevel[
         since: "26.1.0",
@@ -618,8 +620,10 @@ public class AudioRenderer {
      *                                    DEFAULT: System default output device
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     * @throws { BusinessException } 6800101 - Thrown synchronously if the device type is invalid.
+     * @throws { BusinessException } 6800103 - Reported through the callback if the stream usage is unsupported
+     *     or the default output device cannot be set.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer is unavailable.
      */
     @!APILevel[
         since: "26.1.0",
