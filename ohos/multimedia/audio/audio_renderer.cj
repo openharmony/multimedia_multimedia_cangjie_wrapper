@@ -835,7 +835,7 @@ public class AudioRenderer {
      * more data.
      *
      * @param { AudioRendererWriteDataCallback } callback - Audio renderer write data callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown if subscribing to audio data write events fails.
      */
     @!APILevel[
         since: "26.1.0",
