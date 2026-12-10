@@ -52,20 +52,21 @@ public class AudioStreamManager {
      * > The audio renderer information returned by this API may include internal audio playback streams, such as
      * > cellular calls and ultrasonic streams.
      *
-     * @returns { AudioRendererChangeInfoArray } Audio renderer information.
+     * @returns { ?AudioRendererChangeInfoArray } Audio renderer information.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getCurrentAudioRendererInfoArraySync(): AudioRendererChangeInfoArray {
+    public func getCurrentAudioRendererInfoArraySync(): ?AudioRendererChangeInfoArray {
         var errorCode = SUCCESS_CODE
-        let cInfoArray: CArrAudioRendererChangeInfo
-        unsafe { cInfoArray = FfiMMAASMGetCurrentAudioRendererInfoArray(getID(), inout errorCode) }
-        checkRet(errorCode, "[AudioStreamManager] getCurrentAudioRendererInfoArraySync:")
-        let infoArray = cInfoArray.toAudioRendererChangeInfoArray()
-        freeCArrAudioRendererChangeInfo(cInfoArray)
-        infoArray
+        let result = unsafe { FfiMMAASMGetCurrentAudioRendererInfoArraySync(getID(), inout errorCode) }
+        try {
+            audioQueryResult(errorCode, result) { value => value.toAudioRendererChangeInfoArray() }
+        } finally {
+            freeCArrAudioRendererChangeInfo(result)
+        }
     }
 
     /**
@@ -76,27 +77,29 @@ public class AudioStreamManager {
      * > The audio capturer information returned by this API may include internal audio recording streams, such as voice
      * > wakeup and cellular calls.
      *
-     * @returns { AudioCapturerChangeInfoArray } Audio capturer information.
+     * @returns { ?AudioCapturerChangeInfoArray } Audio capturer information.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getCurrentAudioCapturerInfoArraySync(): AudioCapturerChangeInfoArray {
+    public func getCurrentAudioCapturerInfoArraySync(): ?AudioCapturerChangeInfoArray {
         var errorCode = SUCCESS_CODE
-        let cInfoArray: CArrAudioCapturerChangeInfo
-        unsafe { cInfoArray = FfiMMAASMGetCurrentAudioCapturerInfoArray(getID(), inout errorCode) }
-        checkRet(errorCode, "[AudioStreamManager] getCurrentAudioCapturerInfoArraySync:")
-        let infoArray = cInfoArray.toAudioCapturerChangeInfoArray()
-        freeCArrAudioCapturerChangeInfo(cInfoArray)
-        infoArray
+        let result = unsafe { FfiMMAASMGetCurrentAudioCapturerInfoArraySync(getID(), inout errorCode) }
+        try {
+            audioQueryResult(errorCode, result) { value => value.toAudioCapturerChangeInfoArray() }
+        } finally {
+            freeCArrAudioCapturerChangeInfo(result)
+        }
     }
 
     /**
      * Obtains information about the audio effect mode in use. This API returns the result synchronously.
      *
      * @param { StreamUsage } usage - Audio stream usage.
-     * @returns { AudioEffectInfoArray } Information about the audio effect mode.
+     * @returns { ?AudioEffectInfoArray } Information about the audio effect mode.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -104,23 +107,25 @@ public class AudioStreamManager {
         syscap: "SystemCapability.Multimedia.Audio.Renderer",
         throwexception: true
     ]
-    public func getAudioEffectInfoArraySync(usage: StreamUsage): AudioEffectInfoArray {
+    public func getAudioEffectInfoArraySync(usage: StreamUsage): ?AudioEffectInfoArray {
         var errorCode = SUCCESS_CODE
-        let cInfoArray: CArrI32
-        unsafe { cInfoArray = FfiMMAASMGetAudioEffectInfoArray(getID(), usage.getValue(), inout errorCode) }
-        checkRet(errorCode, "[AudioStreamManager] getAudioEffectInfoArraySync:")
-        let ret = toAudioEffectInfoArray(cInfoArray)
-        unsafe { LibC.free<Int32>(cInfoArray.head) }
-        ret
+        let result = unsafe { FfiMMAASMGetAudioEffectInfoArray(getID(), usage.getValue(), inout errorCode) }
+        try {
+            audioQueryResult(errorCode, result) { value => toAudioEffectInfoArray(value) }
+        } finally {
+            unsafe { LibC.free<Int32>(result.head) }
+        }
     }
 
     /**
      * Listens for audio renderer change events. When there is any audio renderer change,
      * registered clients will receive the callback.
      *
+     * If the audio service cannot register the listener, the system logs the error.
+     *
      * @param { Callback1Argument<AudioRendererChangeInfoArray> } callback - Callback invoked for the audio renderer change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -137,10 +142,10 @@ public class AudioStreamManager {
                     dispatchRendererChange(infos.toAudioRendererChangeInfoArray())
                 }
                 let lambdaData = Callback1Param<CArrAudioRendererChangeInfo, Unit>(wrapper)
-                var errorCode = SUCCESS_CODE
-                // 1: RENDERER_CHANGE
-                unsafe { FfiMMAASMOn(getID(), 1, lambdaData.getID(), inout errorCode) }
-                checkRet(errorCode, "[AudioStreamManager] onAudioRendererChange:")
+                let errorCode = unsafe { FfiMMAASMSubscribe(getID(), 1, lambdaData.getID()) }
+                if (!audioCallbackRegistered(errorCode, "[AudioStreamManager] onAudioRendererChange:")) {
+                    return
+                }
                 audioStreamManagerImpl.rendererChangeRegistered = true
             }
             audioStreamManagerImpl.rendererChangeCallbacks.add(callback)
@@ -174,9 +179,11 @@ public class AudioStreamManager {
      * Listens for audio capturer change events. When there is any audio capturer change,
      * registered clients will receive the callback.
      *
+     * If the audio service cannot register the listener, the system logs the error.
+     *
      * @param { Callback1Argument<AudioCapturerChangeInfoArray> } callback - Callback invoked for the audio capturer change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -193,10 +200,10 @@ public class AudioStreamManager {
                     dispatchCapturerChange(infos.toAudioCapturerChangeInfoArray())
                 }
                 let lambdaData = Callback1Param<CArrAudioCapturerChangeInfo, Unit>(wrapper)
-                var errorCode = SUCCESS_CODE
-                // 0: CAPTURER_CHANGE
-                unsafe { FfiMMAASMOn(getID(), 0, lambdaData.getID(), inout errorCode) }
-                checkRet(errorCode, "[AudioStreamManager] onAudioCapturerChange:")
+                let errorCode = unsafe { FfiMMAASMSubscribe(getID(), 0, lambdaData.getID()) }
+                if (!audioCallbackRegistered(errorCode, "[AudioStreamManager] onAudioCapturerChange:")) {
+                    return
+                }
                 audioStreamManagerImpl.capturerChangeRegistered = true
             }
             audioStreamManagerImpl.capturerChangeCallbacks.add(callback)

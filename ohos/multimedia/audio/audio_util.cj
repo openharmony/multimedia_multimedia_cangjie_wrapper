@@ -36,6 +36,8 @@ const ERR_UNSUPPORTED: Int32 = 6800104
 const ERR_TIMEOUT: Int32 = 6800105
 const ERR_STREAM_LIMIT: Int32 = 6800201
 const ERR_SYSTEM: Int32 = 6800301
+// Internal FFI result for native registration failures already logged by C++.
+const CALLBACK_NOT_REGISTERED: Int32 = 1
 const INVALID_FRAME: Int64 = 0
 
 let ERROR_CODE_MAP = HashMap<Int32, String>(
@@ -63,6 +65,27 @@ func successOrThrow(errCode: Int32): Unit {
 func checkRet(errCode: Int32, message: String): Unit {
     if (errCode != SUCCESS_CODE) {
         throw BusinessException(errCode, message + " " + getErrorMsg(errCode))
+    }
+}
+
+func audioCallbackRegistered(errorCode: Int32, message: String): Bool {
+    if (errorCode == CALLBACK_NOT_REGISTERED) {
+        return false
+    }
+    checkRet(errorCode, message)
+    true
+}
+
+func audioQueryResult<C, T>(errorCode: Int32, value: C, convert: (C) -> T): ?T where C <: CType {
+    if (errorCode != SUCCESS_CODE) {
+        AUDIO_LOG.error("Audio query failed, code: ${errorCode}")
+        return None
+    }
+    try {
+        Some(convert(value))
+    } catch (_: BusinessException) {
+        AUDIO_LOG.error("Failed to convert audio query result")
+        None
     }
 }
 

@@ -94,52 +94,46 @@ public class AudioRenderer {
     /**
      * Obtains the information about this audio renderer. This API returns the result synchronously.
      *
-     * @returns { AudioRendererInfo } Audio renderer information.
+     * @returns { ?AudioRendererInfo } Audio renderer information, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getRendererInfoSync(): AudioRendererInfo {
+    public func getRendererInfoSync(): ?AudioRendererInfo {
         var errorCode = SUCCESS_CODE
-        let info: CAudioRendererInfo
-        unsafe { info = FfiMMAARGetRendererInfo(getID(), inout errorCode) }
-        checkRet(errorCode, "[AudioRenderer] getRendererInfoSync:")
-        AudioRendererInfo(info)
+        let result = unsafe { FfiMMAARGetRendererInfo(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => AudioRendererInfo(value) }
     }
 
     /**
      * Obtains the stream information of this audio renderer. This API returns the result synchronously.
      *
-     * @returns { AudioStreamInfo } Stream information.
+     * @returns { ?AudioStreamInfo } Stream information, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getStreamInfoSync(): AudioStreamInfo {
+    public func getStreamInfoSync(): ?AudioStreamInfo {
         var errorCode = SUCCESS_CODE
-        let info: CAudioStreamInfo
-        unsafe { info = FfiMMAARGetStreamInfo(getID(), inout errorCode) }
-        checkRet(errorCode, "[AudioRenderer] getStreamInfoSync:")
-        AudioStreamInfo(info)
+        let result = unsafe { FfiMMAARGetStreamInfo(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => AudioStreamInfo(value) }
     }
 
     /**
      * Obtains the stream ID of this audio renderer. This API returns the result synchronously.
      *
-     * @returns { UInt32 } Stream ID.
+     * @returns { ?UInt32 } Stream ID, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getAudioStreamIdSync(): UInt32 {
+    public func getAudioStreamIdSync(): ?UInt32 {
         var errorCode = SUCCESS_CODE
-        let streamId: UInt32
-        unsafe { streamId = FfiMMAARGetStreamId(getID(), inout errorCode) }
-        checkRet(errorCode, "[AudioRenderer] getAudioStreamIdSync:")
-        streamId
+        let result = unsafe { FfiMMAARGetStreamId(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => value }
     }
 
     /**
@@ -271,7 +265,9 @@ public class AudioRenderer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
-     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     * @throws { BusinessException } 6800103 - Reported through the callback if the current state does not allow
+     *     flushing.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer is unavailable.
      */
     @!APILevel[
         since: "26.1.0",
@@ -345,18 +341,16 @@ public class AudioRenderer {
     /**
      * Obtains a reasonable minimum buffer size in bytes for rendering. This API returns the result synchronously.
      *
-     * @returns { UInt32 } Buffer size, in bytes.
+     * @returns { ?UInt32 } Buffer size, in bytes, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getBufferSizeSync(): UInt32 {
+    public func getBufferSizeSync(): ?UInt32 {
         var errorCode = SUCCESS_CODE
-        let bufferSize: UInt32
-        unsafe { bufferSize = FfiMMAARGetBufferSize(getID(), inout errorCode) }
-        checkRet(errorCode, "[AudioRenderer] getBufferSizeSync:")
-        bufferSize
+        let result = unsafe { FfiMMAARGetBufferSize(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => value }
     }
 
     /**
@@ -376,6 +370,10 @@ public class AudioRenderer {
         }
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAARSetSpeed(getID(), speed, inout errorCode) }
+        if (errorCode == ERR_SYSTEM) {
+            AUDIO_LOG.error("setSpeed: AudioRenderer is unavailable")
+            return
+        }
         checkRet(errorCode, "[AudioRenderer] setSpeed:")
     }
 
@@ -471,6 +469,10 @@ public class AudioRenderer {
         }
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAARSetVolumeWithRamp(getID(), volume, duration, inout errorCode) }
+        if (errorCode == ERR_SYSTEM) {
+            AUDIO_LOG.error("setVolumeWithRamp: AudioRenderer is unavailable")
+            return
+        }
         checkRet(errorCode, "[AudioRenderer] setVolumeWithRamp:")
     }
 
@@ -529,20 +531,21 @@ public class AudioRenderer {
     /**
      * Obtains the output device information of the audio stream. This API returns the result synchronously.
      *
-     * @returns { AudioDeviceDescriptors } Output device information.
+     * @returns { ?AudioDeviceDescriptors } Output device information.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getCurrentOutputDevicesSync(): AudioDeviceDescriptors {
+    public func getCurrentOutputDevicesSync(): ?AudioDeviceDescriptors {
         var errorCode = SUCCESS_CODE
-        let cDevices: CArrDeviceDescriptor
-        unsafe { cDevices = FfiMMAARGetCurrentOutputDevices(getID(), inout errorCode) }
-        checkRet(errorCode, "[AudioRenderer] getCurrentOutputDevicesSync:")
-        let devices = cDevices.toAudioDeviceDescriptors()
-        freeCArrDeviceDescriptor(cDevices)
-        devices
+        let result = unsafe { FfiMMAARGetCurrentOutputDevicesSync(getID(), inout errorCode) }
+        try {
+            audioQueryResult(errorCode, result) { value => value.toAudioDeviceDescriptors() }
+        } finally {
+            freeCArrDeviceDescriptor(result)
+        }
     }
 
     /**
@@ -560,6 +563,10 @@ public class AudioRenderer {
     public func setChannelBlendMode(mode: ChannelBlendMode): Unit {
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAARSetChannelBlendMode(getID(), mode.getValue(), inout errorCode) }
+        if (errorCode == ERR_SYSTEM) {
+            AUDIO_LOG.error("setChannelBlendMode: AudioRenderer is unavailable")
+            return
+        }
         checkRet(errorCode, "[AudioRenderer] setChannelBlendMode:")
     }
 
@@ -613,8 +620,10 @@ public class AudioRenderer {
      *                                    DEFAULT: System default output device
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     * @throws { BusinessException } 6800101 - Thrown synchronously if the device type is invalid.
+     * @throws { BusinessException } 6800103 - Reported through the callback if the stream usage is unsupported
+     *     or the default output device cannot be set.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer is unavailable.
      */
     @!APILevel[
         since: "26.1.0",
@@ -635,7 +644,7 @@ public class AudioRenderer {
      * triggered when audio playback is interrupted.
      *
      * @param { Callback1Argument<InterruptEvent> } callback - Callback used to listen for interrupt callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -667,7 +676,6 @@ public class AudioRenderer {
      *
      * @param { Int64 } frame - Number of frames to trigger the event. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
-     * @throws { BusinessException } 401 - The frame value must be greater than 0.
      * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
@@ -745,10 +753,12 @@ public class AudioRenderer {
      * Subscribes audio renderer state change event callback.
      *
      * @param { Callback1Argument<AudioState> } callback - Callback invoked when state change.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func onStateChange(callback: Callback1Argument<AudioState>): Unit {
         commonSubscribe<Int32, AudioState>(AudioRendererCallbackType.StateChange, callback,
@@ -773,7 +783,7 @@ public class AudioRenderer {
      * The event is triggered when output device change for this stream.
      *
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -791,7 +801,7 @@ public class AudioRenderer {
      * The event is triggered when output device change for this stream.
      *
      * @param { Callback1Argument<AudioStreamDeviceChangeInfo> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -835,7 +845,7 @@ public class AudioRenderer {
      * more data.
      *
      * @param { AudioRendererWriteDataCallback } callback - Audio renderer write data callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown if subscribing to audio data write events fails.
      */
     @!APILevel[
         since: "26.1.0",

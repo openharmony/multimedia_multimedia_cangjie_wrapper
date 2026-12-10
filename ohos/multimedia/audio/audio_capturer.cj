@@ -80,58 +80,46 @@ public class AudioCapturer {
     /**
      * Obtains the audio capturer information. This API returns the result synchronously.
      *
-     * @returns { AudioCapturerInfo } Audio capturer information.
+     * @returns { ?AudioCapturerInfo } Audio capturer information, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getCapturerInfoSync(): AudioCapturerInfo {
-        let cInfo: CAudioCapturerInfo
-        unsafe {
-            var errorCode = SUCCESS_CODE
-            cInfo = FfiMMAAudioCapturerGetCapturerInfo(getID(), inout errorCode)
-            checkRet(errorCode, "[AudioCapturer] getCapturerInfoSync:")
-        }
-        AudioCapturerInfo(cInfo)
+    public func getCapturerInfoSync(): ?AudioCapturerInfo {
+        var errorCode = SUCCESS_CODE
+        let result = unsafe { FfiMMAAudioCapturerGetCapturerInfo(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => AudioCapturerInfo(value) }
     }
 
     /**
      * Obtains the stream information of this audio capturer. This API returns the result synchronously.
      *
-     * @returns { AudioStreamInfo } Stream information.
+     * @returns { ?AudioStreamInfo } Stream information, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getStreamInfoSync(): AudioStreamInfo {
-        let cInfo: CAudioStreamInfo
-        unsafe {
-            var errorCode = SUCCESS_CODE
-            cInfo = FfiMMAAudioCapturerGetStreamInfo(getID(), inout errorCode)
-            checkRet(errorCode, "[AudioCapturer] getStreamInfoSync:")
-        }
-        AudioStreamInfo(cInfo)
+    public func getStreamInfoSync(): ?AudioStreamInfo {
+        var errorCode = SUCCESS_CODE
+        let result = unsafe { FfiMMAAudioCapturerGetStreamInfo(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => AudioStreamInfo(value) }
     }
 
     /**
      * Obtains the stream ID of this audio capturer. This API returns the result synchronously.
      *
-     * @returns { UInt32 } Stream ID.
+     * @returns { ?UInt32 } Stream ID, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getAudioStreamIdSync(): UInt32 {
-        let id: UInt32
-        unsafe {
-            var errorCode = SUCCESS_CODE
-            id = FfiMMAAudioCapturerGetStreamId(getID(), inout errorCode)
-            checkRet(errorCode, "[AudioCapturer] getAudioStreamIdSync:")
-        }
-        id
+    public func getAudioStreamIdSync(): ?UInt32 {
+        var errorCode = SUCCESS_CODE
+        let result = unsafe { FfiMMAAudioCapturerGetStreamId(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => value }
     }
 
     /**
@@ -225,20 +213,16 @@ public class AudioCapturer {
     /**
      * Obtains a reasonable minimum buffer size in bytes for capturing. This API returns the result synchronously.
      *
-     * @returns { UInt32 } Buffer size, in bytes.
+     * @returns { ?UInt32 } Buffer size, in bytes, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getBufferSizeSync(): UInt32 {
-        let size: UInt32
-        unsafe {
-            var errorCode = SUCCESS_CODE
-            size = FfiMMAAudioCapturerGetBufferSize(getID(), inout errorCode)
-            checkRet(errorCode, "[AudioCapturer] getBufferSizeSync:")
-        }
-        size
+    public func getBufferSizeSync(): ?UInt32 {
+        var errorCode = SUCCESS_CODE
+        let result = unsafe { FfiMMAAudioCapturerGetBufferSize(getID(), inout errorCode) }
+        audioQueryResult(errorCode, result) { value => value }
     }
 
     /**
@@ -264,43 +248,40 @@ public class AudioCapturer {
     /**
      * Obtains the information of the current input devices. This API returns the result synchronously.
      *
-     * @returns { AudioDeviceDescriptors } An array of the audio device descriptors.
+     * @returns { ?AudioDeviceDescriptors } An array of the audio device descriptors.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getCurrentInputDevices(): AudioDeviceDescriptors {
-        let cInputDevices: CArrDeviceDescriptor
-        unsafe {
-            var errorCode = SUCCESS_CODE
-            cInputDevices = FfiMMAAudioCapturerGetInputDevices(getID(), inout errorCode)
-            checkRet(errorCode, "[AudioCapturer] getCurrentInputDevices:")
+    public func getCurrentInputDevices(): ?AudioDeviceDescriptors {
+        var errorCode = SUCCESS_CODE
+        let result = unsafe { FfiMMAAudioCapturerGetInputDevicesSync(getID(), inout errorCode) }
+        try {
+            audioQueryResult(errorCode, result) { value => value.toAudioDeviceDescriptors() }
+        } finally {
+            freeCArrDeviceDescriptor(result)
         }
-        let inputDevices = cInputDevices.toAudioDeviceDescriptors()
-        freeCArrDeviceDescriptor(cInputDevices)
-        inputDevices
     }
 
     /**
      * Obtains the configuration changes of the current audio capturer. This API returns the result synchronously.
      *
-     * @returns { AudioCapturerChangeInfo } Configuration changes of the audio capturer.
+     * @returns { ?AudioCapturerChangeInfo } Configuration changes of the audio capturer, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getCurrentAudioCapturerChangeInfo(): AudioCapturerChangeInfo {
-        let cInfo: CAudioCapturerChangeInfo
-        unsafe {
-            var errorCode = SUCCESS_CODE
-            cInfo = FfiMMAAudioCapturerGetAudioCapturerChangeInfo(getID(), inout errorCode)
-            checkRet(errorCode, "[AudioCapturer] getCurrentAudioCapturerChangeInfo:")
+    public func getCurrentAudioCapturerChangeInfo(): ?AudioCapturerChangeInfo {
+        var errorCode = SUCCESS_CODE
+        let result = unsafe { FfiMMAAudioCapturerGetAudioCapturerChangeInfoSync(getID(), inout errorCode) }
+        try {
+            audioQueryResult(errorCode, result) { value => AudioCapturerChangeInfo(value) }
+        } finally {
+            result.free()
         }
-        let info = AudioCapturerChangeInfo(cInfo)
-        cInfo.free()
-        info
     }
 
     /**
@@ -397,10 +378,12 @@ public class AudioCapturer {
      * Subscribes audio state change event callback.
      *
      * @param { Callback1Argument<AudioState> } callback - Callback used to listen for the audio state change event.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func onStateChange(callback: Callback1Argument<AudioState>): Unit {
         commonSubscribe1Arg(CAPTURER_CALLBACK_STATE_CHANGE, callback) {state: Int32 =>
@@ -425,7 +408,7 @@ public class AudioCapturer {
      * triggered when audio recording is interrupted.
      *
      * @param { Callback1Argument<InterruptEvent> } callback - Callback used to listen for interrupt callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -453,9 +436,10 @@ public class AudioCapturer {
     /**
      * Subscribes input device change event callback.
      * The event is triggered when input device change for this stream.
+     * If the audio service cannot register the listener, the system logs the error.
      *
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -483,9 +467,10 @@ public class AudioCapturer {
     /**
      * Subscribes audio capturer info change event callback.
      * The event is triggered when input device change for this stream.
+     * If the audio service cannot register the listener, the system logs the error.
      *
      * @param { Callback1Argument<AudioCapturerChangeInfo> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -515,7 +500,7 @@ public class AudioCapturer {
      * more data.
      *
      * @param { Callback1Argument<ArrayBuffer> } callback - Callback with the buffer to read.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown if subscribing to audio data read events fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -550,18 +535,26 @@ public class AudioCapturer {
                 addListener(callbacks, callback)
                 return
             }
-            let callbacks = ArrayList<CallbackObject>()
             let wrapper = {ctype: CT => dispatch<T>(callbackType, ctor(ctype))}
-            subscribe(callbackType, INVALID_FRAME, Callback1Param<CT, Unit>(wrapper).getID())
+            let callbackId = Callback1Param<CT, Unit>(wrapper).getID()
+            let errorCode = subscribeNative(callbackType, INVALID_FRAME, callbackId)
+            if (!audioCallbackRegistered(errorCode, "[AudioCapturer] on:")) {
+                return
+            }
+            let callbacks = ArrayList<CallbackObject>()
             callbacks.add(callback)
             audioCapturerImpl.callbackMap[callbackType] = callbacks
         }
     }
 
     private func subscribe(callbackType: Int32, frame: Int64, callbackId: Int64): Unit {
+        checkRet(subscribeNative(callbackType, frame, callbackId), "[AudioCapturer] on:")
+    }
+
+    private func subscribeNative(callbackType: Int32, frame: Int64, callbackId: Int64): Int32 {
         var errorCode = SUCCESS_CODE
         unsafe { FfiMMAAudioCapturerSubscribe(getID(), callbackType, callbackId, frame, inout errorCode) }
-        checkRet(errorCode, "[AudioCapturer] on:")
+        errorCode
     }
 
     private func addListener(callbacks: ArrayList<CallbackObject>, callback: CallbackObject): Unit {

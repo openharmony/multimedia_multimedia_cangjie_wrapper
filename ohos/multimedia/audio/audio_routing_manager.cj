@@ -53,7 +53,8 @@ public class AudioRoutingManager {
      * Obtains the audio devices with a specific flag. This API returns the result synchronously.
      *
      * @param { DeviceFlag } deviceFlag - Audio device flag.
-     * @returns { AudioDeviceDescriptors } Device list.
+     * @returns { ?AudioDeviceDescriptors } Device list.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -61,14 +62,14 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getDevicesSync(deviceFlag: DeviceFlag): AudioDeviceDescriptors {
+    public func getDevicesSync(deviceFlag: DeviceFlag): ?AudioDeviceDescriptors {
         var errorCode = SUCCESS_CODE
-        let cDevices: CArrDeviceDescriptor
-        unsafe { cDevices = FfiMMAARMGetDevices(getID(), deviceFlag.getValue(), inout errorCode) }
-        checkRet(errorCode, "[AudioRoutingManager] getDevicesSync:")
-        let inputDevices = cDevices.toAudioDeviceDescriptors()
-        freeCArrDeviceDescriptor(cDevices)
-        inputDevices
+        let result = unsafe { FfiMMAARMGetDevicesSync(getID(), deviceFlag.getValue(), inout errorCode) }
+        try {
+            audioQueryResult(errorCode, result) { value => value.toAudioDeviceDescriptors() }
+        } finally {
+            freeCArrDeviceDescriptor(result)
+        }
     }
 
     /**
@@ -78,6 +79,7 @@ public class AudioRoutingManager {
      * @param { DeviceFlag } deviceFlag - Audio device flag.
      * @param { Callback1Argument<DeviceChangeAction> } callback - Callback used to obtain the device update details.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -92,9 +94,9 @@ public class AudioRoutingManager {
             if (!audioRoutingManagerImpl.deviceChangeRegistered) {
                 let wrapper = { action: CDeviceChangeAction => dispatchDeviceChange(DeviceChangeAction(action)) }
                 let lambdaData = Callback1Param<CDeviceChangeAction, Unit>(wrapper)
-                var errorCode = SUCCESS_CODE
-                // 0: DEVICE_CHANGE
-                unsafe { FfiMMAARMOnWithFlags(getID(), 0, lambdaData.getID(), deviceFlag.getValue(), inout errorCode) }
+                let errorCode = unsafe {
+                    FfiMMAARMSubscribeDeviceChange(getID(), deviceFlag.getValue(), lambdaData.getID())
+                }
                 checkRet(errorCode, "[AudioRoutingManager] onDeviceChange:")
                 audioRoutingManagerImpl.deviceChangeRegistered = true
             }
@@ -131,6 +133,7 @@ public class AudioRoutingManager {
      * @param { DeviceUsage } deviceUsage - Audio device usage.
      * @param { Callback1Argument<DeviceChangeAction> } callback - Callback used to obtain the device update details.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -145,9 +148,9 @@ public class AudioRoutingManager {
             if (!audioRoutingManagerImpl.availableDeviceChangeRegistered) {
                 let wrapper = { action: CDeviceChangeAction => dispatchAvailableDeviceChange(DeviceChangeAction(action)) }
                 let lambdaData = Callback1Param<CDeviceChangeAction, Unit>(wrapper)
-                var errorCode = SUCCESS_CODE
-                // 1: AVAILABLE_DEVICE_CHANGE
-                unsafe { FfiMMAARMOn(getID(), 1, UInt32(deviceUsage.getValue()), lambdaData.getID(), inout errorCode) }
+                let errorCode = unsafe {
+                    FfiMMAARMSubscribeAvailableDeviceChange(getID(), UInt32(deviceUsage.getValue()), lambdaData.getID())
+                }
                 checkRet(errorCode, "[AudioRoutingManager] onAvailableDeviceChange:")
                 audioRoutingManagerImpl.availableDeviceChangeRegistered = true
             }
@@ -185,6 +188,7 @@ public class AudioRoutingManager {
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to obtain the changed prefer devices
      *     information.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -231,7 +235,8 @@ public class AudioRoutingManager {
      * Obtains the available audio devices. This API returns the result synchronously.
      *
      * @param { DeviceUsage } deviceUsage - Audio device type (classified by usage).
-     * @returns { AudioDeviceDescriptors } Device list.
+     * @returns { ?AudioDeviceDescriptors } Device list.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -239,21 +244,24 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getAvailableDevices(deviceUsage: DeviceUsage): AudioDeviceDescriptors {
+    public func getAvailableDevices(deviceUsage: DeviceUsage): ?AudioDeviceDescriptors {
         var errorCode = SUCCESS_CODE
-        let cDevices: CArrDeviceDescriptor
-        unsafe { cDevices = FfiMMAARMGetAvailableDevices(getID(), UInt32(deviceUsage.getValue()), inout errorCode) }
-        checkRet(errorCode, "[AudioRoutingManager] getAvailableDevices:")
-        let inputDevices = cDevices.toAudioDeviceDescriptors()
-        freeCArrDeviceDescriptor(cDevices)
-        inputDevices
+        let result = unsafe {
+            FfiMMAARMGetAvailableDevicesSync(getID(), UInt32(deviceUsage.getValue()), inout errorCode)
+        }
+        try {
+            audioQueryResult(errorCode, result) { value => value.toAudioDeviceDescriptors() }
+        } finally {
+            freeCArrDeviceDescriptor(result)
+        }
     }
 
     /**
      * Gets preferred input device for target audio capturer info.
      *
      * @param { AudioCapturerInfo } capturerInfo - Audio capturer information.
-     * @returns { AudioDeviceDescriptors } Information about the input device with the highest priority.
+     * @returns { ?AudioDeviceDescriptors } Information about the input device with the highest priority.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -261,17 +269,17 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getPreferredInputDeviceForCapturerInfoSync(capturerInfo: AudioCapturerInfo): AudioDeviceDescriptors {
+    public func getPreferredInputDeviceForCapturerInfoSync(capturerInfo: AudioCapturerInfo): ?AudioDeviceDescriptors {
+        let nativeInfo = CAudioCapturerInfo(capturerInfo.capturerFlags, capturerInfo.source.getValue())
         var errorCode = SUCCESS_CODE
-        let cDevices: CArrDeviceDescriptor
-        unsafe {
-            cDevices = FfiMMAARMGetPreferredInputDeviceForCapturerInfo(getID(),
-                CAudioCapturerInfo(capturerInfo.capturerFlags, capturerInfo.source.getValue()), inout errorCode)
+        let result = unsafe {
+            FfiMMAARMGetPreferredInputDeviceForCapturerInfoSync(getID(), nativeInfo, inout errorCode)
         }
-        checkRet(errorCode, "[AudioRoutingManager] getPreferredInputDeviceForCapturerInfoSync:")
-        let inputDevices = cDevices.toAudioDeviceDescriptors()
-        freeCArrDeviceDescriptor(cDevices)
-        inputDevices
+        try {
+            audioQueryResult(errorCode, result) { value => value.toAudioDeviceDescriptors() }
+        } finally {
+            freeCArrDeviceDescriptor(result)
+        }
     }
 
     /**
@@ -288,16 +296,13 @@ public class AudioRoutingManager {
         throwexception: true
     ]
     public func getPreferredOutputDeviceForRendererInfoSync(rendererInfo: AudioRendererInfo): AudioDeviceDescriptors {
-        var errorCode = SUCCESS_CODE
-        let cDevices: CArrDeviceDescriptor
-        unsafe {
-            cDevices = FfiMMAARMGetPreferredOutputDeviceForRendererInfo(getID(),
-                CAudioRendererInfo(rendererInfo.usage.getValue(), rendererInfo.rendererFlags), inout errorCode)
+        let nativeInfo = CAudioRendererInfo(rendererInfo.usage.getValue(), rendererInfo.rendererFlags)
+        let cDevices = unsafe { FfiMMAARMGetPreferredOutputDeviceForRendererInfoSync(getID(), nativeInfo) }
+        try {
+            cDevices.toAudioDeviceDescriptors()
+        } finally {
+            freeCArrDeviceDescriptor(cDevices)
         }
-        checkRet(errorCode, "[AudioRoutingManager] getPreferredOutputDeviceForRendererInfoSync:")
-        let inputDevices = cDevices.toAudioDeviceDescriptors()
-        freeCArrDeviceDescriptor(cDevices)
-        inputDevices
     }
 
     /**
@@ -308,6 +313,7 @@ public class AudioRoutingManager {
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to obtain the
      *     changed preferred devices information.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -411,13 +417,11 @@ class AudioRoutingManagerImpl <: RemoteDataLite {
 
     func registerPreferOutputDeviceChange(rendererInfo: AudioRendererInfo,
         dispatch: (AudioDeviceDescriptors) -> Unit): Unit {
+        let nativeInfo = CAudioRendererInfo(rendererInfo.usage.getValue(), rendererInfo.rendererFlags)
         let wrapper = { devices: CArrDeviceDescriptor => dispatch(devices.toAudioDeviceDescriptors()) }
         let lambdaData = Callback1Param<CArrDeviceDescriptor, Unit>(wrapper)
-        var errorCode = SUCCESS_CODE
-        // 3: PREFERR_OUTPUT_DEVICE_CHANGE_FOR_RENDERER_INFO
-        unsafe {
-            FfiMMAARMOnWithRendererInfo(getID(), 3, lambdaData.getID(),
-                CAudioRendererInfo(rendererInfo.usage.getValue(), rendererInfo.rendererFlags), inout errorCode)
+        let errorCode = unsafe {
+            FfiMMAARMSubscribePreferredOutputDeviceChange(getID(), lambdaData.getID(), nativeInfo)
         }
         checkRet(errorCode, "[AudioRoutingManager] onPreferOutputDeviceChangeForRendererInfo:")
         preferOutputDeviceChangeRegistered = true
@@ -427,12 +431,8 @@ class AudioRoutingManagerImpl <: RemoteDataLite {
         dispatch: (AudioDeviceDescriptors) -> Unit): Unit {
         let wrapper = { devices: CArrDeviceDescriptor => dispatch(devices.toAudioDeviceDescriptors()) }
         let lambdaData = Callback1Param<CArrDeviceDescriptor, Unit>(wrapper)
-        var errorCode = SUCCESS_CODE
-        // 2: PREFERRED_INPUT_DEVICE_CHANGE_FOR_CAPTURER_INFO
-        unsafe {
-            FfiMMAARMOnWithCapturerInfo(getID(), 2, lambdaData.getID(),
-                CAudioCapturerInfo(capturerInfo.capturerFlags, capturerInfo.source.getValue()), inout errorCode)
-        }
+        let nativeInfo = CAudioCapturerInfo(capturerInfo.capturerFlags, capturerInfo.source.getValue())
+        let errorCode = unsafe { FfiMMAARMSubscribePreferredInputDeviceChange(getID(), lambdaData.getID(), nativeInfo) }
         checkRet(errorCode, "[AudioRoutingManager] onPreferredInputDeviceChangeForCapturerInfo:")
         preferredInputDeviceChangeRegistered = true
     }

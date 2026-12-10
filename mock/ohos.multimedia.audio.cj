@@ -51,33 +51,33 @@ public class AudioCapturer {
     /**
      * Obtains the audio capturer information. This API returns the result synchronously.
      *
-     * @returns { AudioCapturerInfo } Audio capturer information.
+     * @returns { ?AudioCapturerInfo } Audio capturer information, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getCapturerInfoSync(): AudioCapturerInfo { AudioCapturerInfo(SourceType.SourceTypeMic, 0) }
+    public func getCapturerInfoSync(): ?AudioCapturerInfo { Some(AudioCapturerInfo(SourceType.SourceTypeMic, 0)) }
     /**
      * Obtains the stream information of this audio capturer. This API returns the result synchronously.
      *
-     * @returns { AudioStreamInfo } Stream information.
+     * @returns { ?AudioStreamInfo } Stream information, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getStreamInfoSync(): AudioStreamInfo { createMockStreamInfo() }
+    public func getStreamInfoSync(): ?AudioStreamInfo { Some(createMockStreamInfo()) }
     /**
      * Obtains the stream ID of this audio capturer. This API returns the result synchronously.
      *
-     * @returns { UInt32 } Stream ID.
+     * @returns { ?UInt32 } Stream ID, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getAudioStreamIdSync(): UInt32 { 0 }
+    public func getAudioStreamIdSync(): ?UInt32 { Some(0) }
     /**
      * Starts this audio capturer to start capturing audio data. This API uses an asynchronous callback to return the
      * result.
@@ -134,13 +134,13 @@ public class AudioCapturer {
     /**
      * Obtains a reasonable minimum buffer size in bytes for capturing. This API returns the result synchronously.
      *
-     * @returns { UInt32 } Buffer size, in bytes.
+     * @returns { ?UInt32 } Buffer size, in bytes, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getBufferSizeSync(): UInt32 { 0 }
+    public func getBufferSizeSync(): ?UInt32 { Some(0) }
     /**
      * Obtains the number of overflow audio frames in the audio stream that is being captured. This API returns the
      * result synchronously.
@@ -155,23 +155,24 @@ public class AudioCapturer {
     /**
      * Obtains the information of the current input devices. This API returns the result synchronously.
      *
-     * @returns { AudioDeviceDescriptors } An array of the audio device descriptors.
+     * @returns { ?AudioDeviceDescriptors } An array of the audio device descriptors.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getCurrentInputDevices(): AudioDeviceDescriptors { [] }
+    public func getCurrentInputDevices(): ?AudioDeviceDescriptors { Some([]) }
     /**
      * Obtains the configuration changes of the current audio capturer. This API returns the result synchronously.
      *
-     * @returns { AudioCapturerChangeInfo } Configuration changes of the audio capturer.
+     * @returns { ?AudioCapturerChangeInfo } Configuration changes of the audio capturer, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getCurrentAudioCapturerChangeInfo(): AudioCapturerChangeInfo { AudioCapturerChangeInfo() }
+    public func getCurrentAudioCapturerChangeInfo(): ?AudioCapturerChangeInfo { Some(AudioCapturerChangeInfo()) }
     /**
      * Subscribes to mark reached events. When the number of frames captured reaches the value of the frame parameter,
      * the callback is invoked.
@@ -229,10 +230,12 @@ public class AudioCapturer {
      * Subscribes audio state change event callback.
      *
      * @param { Callback1Argument<AudioState> } callback - Callback used to listen for the audio state change event.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Capturer"
+        syscap: "SystemCapability.Multimedia.Audio.Capturer",
+        throwexception: true
     ]
     public func onStateChange(_: Callback1Argument<AudioState>): Unit {}
     /**
@@ -250,7 +253,7 @@ public class AudioCapturer {
      * triggered when audio recording is interrupted.
      *
      * @param { Callback1Argument<InterruptEvent> } callback - Callback used to listen for interrupt callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -271,9 +274,10 @@ public class AudioCapturer {
     /**
      * Subscribes input device change event callback.
      * The event is triggered when input device change for this stream.
+     * If the audio service cannot register the listener, the system logs the error.
      *
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -294,9 +298,10 @@ public class AudioCapturer {
     /**
      * Subscribes audio capturer info change event callback.
      * The event is triggered when input device change for this stream.
+     * If the audio service cannot register the listener, the system logs the error.
      *
      * @param { Callback1Argument<AudioCapturerChangeInfo> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -319,7 +324,7 @@ public class AudioCapturer {
      * more data.
      *
      * @param { Callback1Argument<ArrayBuffer> } callback - Callback with the buffer to read.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown if subscribing to audio data read events fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -676,43 +681,43 @@ public class AudioManager {
     /**
      * Obtains an AudioVolumeManager instance.
      *
-     * @returns { AudioVolumeManager } AudioVolumeManager instance.
+     * @returns { ?AudioVolumeManager } AudioVolumeManager instance, or None if the manager cannot be obtained.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Volume"
     ]
-    public func getVolumeManager(): AudioVolumeManager { AudioVolumeManager() }
+    public func getVolumeManager(): ?AudioVolumeManager { Some(AudioVolumeManager()) }
     /**
      * Obtains an AudioRoutingManager instance.
      *
-     * @returns { AudioRoutingManager } AudioRoutingManager instance.
+     * @returns { ?AudioRoutingManager } AudioRoutingManager instance, or None if the manager cannot be obtained.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getRoutingManager(): AudioRoutingManager { AudioRoutingManager() }
+    public func getRoutingManager(): ?AudioRoutingManager { Some(AudioRoutingManager()) }
     /**
      * Obtains an AudioSessionManager instance.
      *
-     * @returns { AudioSessionManager } AudioSessionManager instance.
+     * @returns { ?AudioSessionManager } AudioSessionManager instance, or None if the manager cannot be obtained.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Core"
     ]
-    public func getSessionManager(): AudioSessionManager { AudioSessionManager() }
+    public func getSessionManager(): ?AudioSessionManager { Some(AudioSessionManager()) }
     /**
      * Obtains an AudioStreamManager instance.
      *
-     * @returns { AudioStreamManager } AudioStreamManager instance.
+     * @returns { ?AudioStreamManager } AudioStreamManager instance, or None if the manager cannot be obtained.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Core"
     ]
-    public func getStreamManager(): AudioStreamManager { AudioStreamManager() }
+    public func getStreamManager(): ?AudioStreamManager { Some(AudioStreamManager()) }
     /**
      * Obtains the audio scene. This API returns the result synchronously.
      *
@@ -796,33 +801,33 @@ public class AudioRenderer {
     /**
      * Obtains the information about this audio renderer. This API returns the result synchronously.
      *
-     * @returns { AudioRendererInfo } Audio renderer information.
+     * @returns { ?AudioRendererInfo } Audio renderer information, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getRendererInfoSync(): AudioRendererInfo { AudioRendererInfo(StreamUsage.StreamUsageUnknown, 0) }
+    public func getRendererInfoSync(): ?AudioRendererInfo { Some(AudioRendererInfo(StreamUsage.StreamUsageUnknown, 0)) }
     /**
      * Obtains the stream information of this audio renderer. This API returns the result synchronously.
      *
-     * @returns { AudioStreamInfo } Stream information.
+     * @returns { ?AudioStreamInfo } Stream information, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getStreamInfoSync(): AudioStreamInfo { createMockStreamInfo() }
+    public func getStreamInfoSync(): ?AudioStreamInfo { Some(createMockStreamInfo()) }
     /**
      * Obtains the stream ID of this audio renderer. This API returns the result synchronously.
      *
-     * @returns { UInt32 } Stream ID.
+     * @returns { ?UInt32 } Stream ID, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getAudioStreamIdSync(): UInt32 { 0 }
+    public func getAudioStreamIdSync(): ?UInt32 { Some(0) }
     /**
      * Obtains the audio effect mode in use. This API uses an asynchronous callback to return the result.
      *
@@ -908,7 +913,9 @@ public class AudioRenderer {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
-     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     * @throws { BusinessException } 6800103 - Reported through the callback if the current state does not allow
+     *     flushing.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer is unavailable.
      */
     @!APILevel[
         since: "26.1.0",
@@ -958,13 +965,13 @@ public class AudioRenderer {
     /**
      * Obtains a reasonable minimum buffer size in bytes for rendering. This API returns the result synchronously.
      *
-     * @returns { UInt32 } Buffer size, in bytes.
+     * @returns { ?UInt32 } Buffer size, in bytes, or None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getBufferSizeSync(): UInt32 { 0 }
+    public func getBufferSizeSync(): ?UInt32 { Some(0) }
     /**
      * Sets the playback speed.
      *
@@ -1074,13 +1081,14 @@ public class AudioRenderer {
     /**
      * Obtains the output device information of the audio stream. This API returns the result synchronously.
      *
-     * @returns { AudioDeviceDescriptors } Output device information.
+     * @returns { ?AudioDeviceDescriptors } Output device information.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Device"
     ]
-    public func getCurrentOutputDevicesSync(): AudioDeviceDescriptors { [] }
+    public func getCurrentOutputDevicesSync(): ?AudioDeviceDescriptors { Some([]) }
     /**
      * Sets the audio channel blending mode. This API returns the result synchronously.
      *
@@ -1132,8 +1140,10 @@ public class AudioRenderer {
      *                                    DEFAULT: System default output device
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the operation is successful,
      *     **err** is **undefined**; otherwise, **err** is an error object.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
-     * @throws { BusinessException } 6800103 - State error. Operation is not permitted at current state.
+     * @throws { BusinessException } 6800101 - Thrown synchronously if the device type is invalid.
+     * @throws { BusinessException } 6800103 - Reported through the callback if the stream usage is unsupported
+     *     or the default output device cannot be set.
+     * @throws { BusinessException } 6800301 - Reported through the callback if the audio renderer is unavailable.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1146,7 +1156,7 @@ public class AudioRenderer {
      * triggered when audio playback is interrupted.
      *
      * @param { Callback1Argument<InterruptEvent> } callback - Callback used to listen for interrupt callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1171,7 +1181,6 @@ public class AudioRenderer {
      *
      * @param { Int64 } frame - Number of frames to trigger the event. The value must be greater than 0.
      * @param { Callback1Argument<Int64> } callback - Callback invoked when the event is triggered.
-     * @throws { BusinessException } 401 - The frame value must be greater than 0.
      * @throws { BusinessException } 6800301 - Failed to register the callback.
      */
     @!APILevel[
@@ -1219,10 +1228,12 @@ public class AudioRenderer {
      * Subscribes audio renderer state change event callback.
      *
      * @param { Callback1Argument<AudioState> } callback - Callback invoked when state change.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Audio.Renderer"
+        syscap: "SystemCapability.Multimedia.Audio.Renderer",
+        throwexception: true
     ]
     public func onStateChange(_: Callback1Argument<AudioState>): Unit {}
     /**
@@ -1240,7 +1251,7 @@ public class AudioRenderer {
      * The event is triggered when output device change for this stream.
      *
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1253,7 +1264,7 @@ public class AudioRenderer {
      * The event is triggered when output device change for this stream.
      *
      * @param { Callback1Argument<AudioStreamDeviceChangeInfo> } callback - Callback used to listen device change event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - The native object or callback bridge is unavailable. Thrown synchronously.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1286,7 +1297,7 @@ public class AudioRenderer {
      * more data.
      *
      * @param { AudioRendererWriteDataCallback } callback - Audio renderer write data callback.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown if subscribing to audio data write events fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1491,7 +1502,8 @@ public class AudioRoutingManager {
      * Obtains the audio devices with a specific flag. This API returns the result synchronously.
      *
      * @param { DeviceFlag } deviceFlag - Audio device flag.
-     * @returns { AudioDeviceDescriptors } Device list.
+     * @returns { ?AudioDeviceDescriptors } Device list.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -1499,7 +1511,7 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getDevicesSync(_: DeviceFlag): AudioDeviceDescriptors { [] }
+    public func getDevicesSync(_: DeviceFlag): ?AudioDeviceDescriptors { Some([]) }
     /**
      * Subscribes to device change events. When a device is connected/disconnected, registered clients will receive
      * the callback.
@@ -1507,6 +1519,7 @@ public class AudioRoutingManager {
      * @param { DeviceFlag } deviceFlag - Audio device flag.
      * @param { Callback1Argument<DeviceChangeAction> } callback - Callback used to obtain the device update details.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1531,6 +1544,7 @@ public class AudioRoutingManager {
      * @param { DeviceUsage } deviceUsage - Audio device usage.
      * @param { Callback1Argument<DeviceChangeAction> } callback - Callback used to obtain the device update details.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1556,6 +1570,7 @@ public class AudioRoutingManager {
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to obtain the changed prefer devices
      *     information.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1578,7 +1593,8 @@ public class AudioRoutingManager {
      * Obtains the available audio devices. This API returns the result synchronously.
      *
      * @param { DeviceUsage } deviceUsage - Audio device type (classified by usage).
-     * @returns { AudioDeviceDescriptors } Device list.
+     * @returns { ?AudioDeviceDescriptors } Device list.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -1586,12 +1602,13 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getAvailableDevices(_: DeviceUsage): AudioDeviceDescriptors { [] }
+    public func getAvailableDevices(_: DeviceUsage): ?AudioDeviceDescriptors { Some([]) }
     /**
      * Gets preferred input device for target audio capturer info.
      *
      * @param { AudioCapturerInfo } capturerInfo - Audio capturer information.
-     * @returns { AudioDeviceDescriptors } Information about the input device with the highest priority.
+     * @returns { ?AudioDeviceDescriptors } Information about the input device with the highest priority.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -1599,7 +1616,7 @@ public class AudioRoutingManager {
         syscap: "SystemCapability.Multimedia.Audio.Device",
         throwexception: true
     ]
-    public func getPreferredInputDeviceForCapturerInfoSync(_: AudioCapturerInfo): AudioDeviceDescriptors { [] }
+    public func getPreferredInputDeviceForCapturerInfoSync(_: AudioCapturerInfo): ?AudioDeviceDescriptors { Some([]) }
     /**
      * Obtains the output device with the highest priority based on the audio renderer information. This API returns the
      * result synchronously.
@@ -1622,6 +1639,7 @@ public class AudioRoutingManager {
      * @param { Callback1Argument<AudioDeviceDescriptors> } callback - Callback used to obtain the
      *     changed preferred devices information.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if registering the callback fails.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1734,9 +1752,11 @@ public class AudioSessionManager {
      * Listens for audio session deactivated event. When the audio session is deactivated,
      * registered clients will receive the callback.
      *
+     * If the audio service cannot register the listener, the system logs the error.
+     *
      * @param { Callback1Argument<AudioSessionDeactivatedEvent> } callback -
      *     Callback invoked for the audio session deactivated event. [since 23]
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -1972,13 +1992,14 @@ public class AudioStreamManager {
      * > The audio renderer information returned by this API may include internal audio playback streams, such as
      * > cellular calls and ultrasonic streams.
      *
-     * @returns { AudioRendererChangeInfoArray } Audio renderer information.
+     * @returns { ?AudioRendererChangeInfoArray } Audio renderer information.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Renderer"
     ]
-    public func getCurrentAudioRendererInfoArraySync(): AudioRendererChangeInfoArray { [] }
+    public func getCurrentAudioRendererInfoArraySync(): ?AudioRendererChangeInfoArray { Some([]) }
     /**
      * Obtains the information about this audio capturer. This API returns the result synchronously.
      *
@@ -1987,18 +2008,20 @@ public class AudioStreamManager {
      * > The audio capturer information returned by this API may include internal audio recording streams, such as voice
      * > wakeup and cellular calls.
      *
-     * @returns { AudioCapturerChangeInfoArray } Audio capturer information.
+     * @returns { ?AudioCapturerChangeInfoArray } Audio capturer information.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      */
     @!APILevel[
         since: "26.1.0",
         syscap: "SystemCapability.Multimedia.Audio.Capturer"
     ]
-    public func getCurrentAudioCapturerInfoArraySync(): AudioCapturerChangeInfoArray { [] }
+    public func getCurrentAudioCapturerInfoArraySync(): ?AudioCapturerChangeInfoArray { Some([]) }
     /**
      * Obtains information about the audio effect mode in use. This API returns the result synchronously.
      *
      * @param { StreamUsage } usage - Audio stream usage.
-     * @returns { AudioEffectInfoArray } Information about the audio effect mode.
+     * @returns { ?AudioEffectInfoArray } Information about the audio effect mode.
+     *     Returns Some([]) if the result is empty, and None if the query fails.
      * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
      */
     @!APILevel[
@@ -2006,14 +2029,16 @@ public class AudioStreamManager {
         syscap: "SystemCapability.Multimedia.Audio.Renderer",
         throwexception: true
     ]
-    public func getAudioEffectInfoArraySync(_: StreamUsage): AudioEffectInfoArray { [] }
+    public func getAudioEffectInfoArraySync(_: StreamUsage): ?AudioEffectInfoArray { Some([]) }
     /**
      * Listens for audio renderer change events. When there is any audio renderer change,
      * registered clients will receive the callback.
      *
+     * If the audio service cannot register the listener, the system logs the error.
+     *
      * @param { Callback1Argument<AudioRendererChangeInfoArray> } callback - Callback invoked for the audio renderer change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -2036,9 +2061,11 @@ public class AudioStreamManager {
      * Listens for audio capturer change events. When there is any audio capturer change,
      * registered clients will receive the callback.
      *
+     * If the audio service cannot register the listener, the system logs the error.
+     *
      * @param { Callback1Argument<AudioCapturerChangeInfoArray> } callback - Callback invoked for the audio capturer change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -2083,7 +2110,8 @@ public class AudioVolumeManager {
      *
      * @param { Int32 } groupId - Volume group ID. The default value is **DEFAULT_VOLUME_GROUP_ID**.
      * @returns { AudioVolumeGroupManager } VolumeGroupManager instance.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800101 - The specified volume group is invalid or cannot be obtained.
+     * @throws { BusinessException } 6800301 - The audio volume manager instance is unavailable.
      */
     @!APILevel[
         since: "26.1.0",
@@ -2115,8 +2143,10 @@ public class AudioVolumeGroupManager {
     /**
      * Listens for ringer mode change events. This method uses a callback to get ringer mode changes.
      *
+     * If the audio service cannot register the listener, the system logs the error.
+     *
      * @param { Callback1Argument<AudioRingMode> } callback - Callback used to get the updated ringer mode.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -2139,7 +2169,7 @@ public class AudioVolumeGroupManager {
      *
      * @param { Callback1Argument<MicStateChangeEvent> } callback - Callback used to get the system microphone state change
      *     event.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800301 - Thrown synchronously if the native object or callback bridge is invalid.
      */
     @!APILevel[
         since: "26.1.0",
@@ -2407,13 +2437,13 @@ public const DEFAULT_VOLUME_GROUP_ID: Int32 = 1
 /**
  * Obtains an AudioManager instance.
  *
- * @returns { AudioManager } AudioManager instance.
+ * @returns { ?AudioManager } AudioManager instance, or None if the manager cannot be obtained.
  */
 @!APILevel[
     since: "26.1.0",
     syscap: "SystemCapability.Multimedia.Audio.Core"
 ]
-public func getAudioManager(): AudioManager { AudioManager() }
+public func getAudioManager(): ?AudioManager { Some(AudioManager()) }
 
 /**
  * Creates an AudioCapturer instance. This API uses an asynchronous callback to return the result.

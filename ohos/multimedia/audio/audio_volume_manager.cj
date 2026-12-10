@@ -51,7 +51,8 @@ public class AudioVolumeManager {
      *
      * @param { Int32 } groupId - Volume group ID. The default value is **DEFAULT_VOLUME_GROUP_ID**.
      * @returns { AudioVolumeGroupManager } VolumeGroupManager instance.
-     * @throws { BusinessException } 6800101 - Parameter verification failed. The parameter value is invalid.
+     * @throws { BusinessException } 6800101 - The specified volume group is invalid or cannot be obtained.
+     * @throws { BusinessException } 6800301 - The audio volume manager instance is unavailable.
      */
     @!APILevel[
         since: "26.1.0",
