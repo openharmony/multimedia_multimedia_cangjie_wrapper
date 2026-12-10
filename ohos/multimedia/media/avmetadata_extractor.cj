@@ -90,7 +90,7 @@ public class AVMetadataExtractor {
 
     /**
      * Media file descriptor, which specifies the data source. Before obtaining metadata, you must set the data source
-     * through either **fdSrc** or **dataSrc**.
+     * through **fdSrc**.
      *
      * There is a media file that stores continuous assets, the address offset is 0, and the byte length is 100. Its
      * file descriptor is **AVFileDescriptor { fd = resourceHandle; offset = 0; length = 100; }**.
@@ -105,12 +105,10 @@ public class AVMetadataExtractor {
      * errors in
      * obtaining data.
      *
-     * @throws { BusinessException } 5400102 - Operation not allowed.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVMetadataExtractor",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVMetadataExtractor"
     ]
     public mut prop fdSrc: ?AVFileDescriptor {
         get() {
