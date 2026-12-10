@@ -1299,7 +1299,10 @@ protected struct CAVTransCoderConfig {
             case Some(c) => unsafe { LibC.mallocCString(CodecMimeType.stringValue(c)) }
             case None => nullCString()
         }
-        this.fileFormat = unsafe { LibC.mallocCString(ContainerFormatType.stringValue(config.fileFormat)) }
+        this.fileFormat = match (config.fileFormatRaw) {
+            case Some(f) => unsafe { LibC.mallocCString(ContainerFormatType.stringValue(f)) }
+            case None => nullCString()
+        }
         this.videoBitrate = config.videoBitrate ?? INVALID_INT
         this.videoCodecFormat = match (config.videoCodec) {
             case Some(c) => unsafe { LibC.mallocCString(CodecMimeType.stringValue(c)) }

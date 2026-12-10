@@ -112,7 +112,7 @@ public class AVTranscoderConfig {
     }
 
     /**
-     * Container format of the output video file. Currently, only MP4 is supported.
+     * Container format of the output video file. Currently, MP4 and M4A are supported.
      */
     @!APILevel[
         since: "26.1.0",
@@ -196,6 +196,14 @@ public class AVTranscoderConfig {
         }
     }
 
+    // FFI 转换层取原始可选值：公开 getter 的 CftMpeg4 兜底会掩盖 None，
+    // 而原生对缺省 fileFormat 的契约是 prepare 报 401（空串走 FORMAT_DEFAULT 被 native 拒绝）
+    internal prop fileFormatRaw: ?ContainerFormatType {
+        get() {
+            return avTranscoderConfigImpl.fileFormat_
+        }
+    }
+
     /**
      * A constructor used to create an AVTranscoderConfig.
      *
@@ -203,8 +211,8 @@ public class AVTranscoderConfig {
      * default value is 48 kbit/s.
      * @param { ?CodecMimeType } [audioCodec] - Encoding format of the output video. If the specified format is not supported, prepare will faile.
      * The default value is **AudioAac**.
-     * @param { ?ContainerFormatType } fileFormat - Container format of the output video file. Currently, only MP4
-     * is supported.
+     * @param { ?ContainerFormatType } fileFormat - Container format of the output video file. Currently, MP4 and M4A
+     * are supported.
      * @param { ?Int32 } [videoBitrate] - Bitrate of the output video, in bit/s. The default bitrate depends on the
      * resolution of the output video. The default bitrate is 1 Mbit/s for the resolution in the range [240p, 480P], 2
      * Mbit/s for the range (480P,720P], 4 Mbit/s for the range (720P,1080P], and 8 Mbit/s for 1080p or higher.
@@ -492,12 +500,10 @@ public class AVTranscoder {
      *
      * @param { Callback0Argument } callback - Callback that has been registered to listen for
      *     transcoding completion events.
-     * @throws { BusinessException } 5400102 - Operation not allowed.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVTranscoder",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVTranscoder"
     ]
     public func onComplete(callback: Callback0Argument): Unit {
         synchronized(avTranscoderImpl.completeMutex_) {
@@ -533,8 +539,7 @@ public class AVTranscoder {
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVTranscoder",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVTranscoder"
     ]
     public func onError(callback: Callback0Argument): Unit {
         synchronized(avTranscoderImpl.errorMutex_) {
@@ -564,12 +569,10 @@ public class AVTranscoder {
      *
      * @param { Callback1Argument<Int32> } callback - Callback invoked when the event is triggered.
      *     **progress** is a number that indicates the current transcoding progress, in percentage.
-     * @throws { BusinessException } 5400102 - Operation not allowed.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVTranscoder",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVTranscoder"
     ]
     public func onProgressUpdate(callback: Callback1Argument<Int32>): Unit {
         synchronized(avTranscoderImpl.progressUpdateMutex_) {
@@ -595,12 +598,10 @@ public class AVTranscoder {
      *     transcoding completion events.
      *     If this parameter is specified, only the specified callback is unregistered.
      *     Otherwise, all callbacks associated with the **complete** event will be unregistered.
-     * @throws { BusinessException } 5400102 - Operation not allowed.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVTranscoder",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVTranscoder"
     ]
     public func offComplete(callback!: ?Callback0Argument = None): Unit {
         match (callback) {
@@ -627,12 +628,10 @@ public class AVTranscoder {
      * AVTranscoder errors.
      *     If this parameter is specified, only the specified callback is unregistered.
      *     Otherwise, all callbacks associated with the **error** event will be unregistered.
-     * @throws { BusinessException } 5400102 - Operation not allowed.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVTranscoder",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVTranscoder"
     ]
     public func offError(callback!: ?Callback0Argument = None): Unit {
         match (callback) {
@@ -660,12 +659,10 @@ public class AVTranscoder {
      *     If this parameter is specified, only the specified callback is unregistered.
      *     Otherwise, all callbacks associated with the **progressUpdate** event will be
      *     unregistered.
-     * @throws { BusinessException } 5400102 - Operation not allowed.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVTranscoder",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVTranscoder"
     ]
     public func offProgressUpdate(callback!: ?Callback1Argument<Int32> = None): Unit {
         match (callback) {
