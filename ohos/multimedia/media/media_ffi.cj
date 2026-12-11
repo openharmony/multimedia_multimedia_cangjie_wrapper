@@ -578,10 +578,7 @@ protected struct CPlayParameters {
 
     init(params: PlayParameters) {
         this.loop = params.loop
-        this.rate = match (params.rate_) {
-            case Some(r) => r.getValue()
-            case None => 0
-        }
+        this.rate = params.rate.getValue()
         this.leftVolume = params.leftVolume
         this.rightVolume = params.rightVolume
         this.pitch = 1.0
@@ -1002,19 +999,17 @@ protected struct CAVMetadata {
     }
 }
 
-// avrecorder_common.h: CAVRecorderConfigV2（rotation：-1 表示未设置，有效值 0/90/180/270）
-// 注意：旧版 CAVRecorderConfig（无 rotation）的布局已冻结，新增字段只能通过 V2 结构与 V2 FFI 传递
+// avrecorder_common.h: CAVRecorderConfig
 @C
-protected struct CAVRecorderConfigV2 {
-    CAVRecorderConfigV2(
+protected struct CAVRecorderConfig {
+    CAVRecorderConfig(
         let profile: CAVRecorderProfile,
         let url: CString,
         let audioSourceType: Int32,
         let videoSourceType: Int32,
         let fileGenerationMode: Int32,
         let metadata: CAVMetadata,
-        let maxDuration: Int32,    // 默认 INT32_MAX
-        let rotation: Int32        // 视频旋转角度，未设置传 -1
+        let maxDuration: Int32    // 默认 INT32_MAX
     ) {}
 
     init() {
@@ -1025,7 +1020,6 @@ protected struct CAVRecorderConfigV2 {
         this.fileGenerationMode = INVALID_INT
         this.metadata = CAVMetadata()
         this.maxDuration = 2147483647
-        this.rotation = INVALID_INT
     }
 
     init(config: AVRecorderConfig) {
@@ -1048,10 +1042,9 @@ protected struct CAVRecorderConfigV2 {
             case None => CAVMetadata()
         }
         this.maxDuration = config.maxDuration ?? 2147483647
-        this.rotation = config.rotation ?? INVALID_INT
     }
 
-    // 入站转换（getAVRecorderConfig 方向）：读取并释放 C++ malloc 内存；rotation=-1 视为未设置不回填
+    // 入站转换（getAVRecorderConfig 方向）：读取并释放 C++ malloc 内存
     func toCJConfig(): AVRecorderConfig {
         let profile = profile.toCJProfile()
         let urlStr = url.toString()
@@ -1072,10 +1065,6 @@ protected struct CAVRecorderConfigV2 {
         }
         if (maxDuration > 0) {
             result.maxDuration = maxDuration
-        }
-        // rotation：C++ 侧恒有值（默认 0），-1 视为未设置不回填
-        if (rotation >= 0) {
-            result.rotation = rotation
         }
         unsafe {
             if (!url.isNull()) {
@@ -1636,7 +1625,7 @@ foreign {
     // AVRecorder（avrecorder_ffi.h）；On/Off type：1=StateChange, 2=Error, 3=AudioCapturerChange
     // ------------------------------------------------------------------
     func FfiOHOSMediaAVRecorderCreateAVRecorder(errCode: CPointer<Int32>): Int64
-    func FfiOHOSMediaAVRecorderPrepareV2(id: Int64, config: CAVRecorderConfigV2): Int32
+    func FfiOHOSMediaAVRecorderPrepare(id: Int64, config: CAVRecorderConfig): Int32
     func FfiOHOSMediaAVRecorderGetInputSurface(id: Int64, errCode: CPointer<Int32>): CString
     func FfiOHOSMediaAVRecorderStart(id: Int64): Int32
     func FfiOHOSMediaAVRecorderPause(id: Int64): Int32
@@ -1644,7 +1633,7 @@ foreign {
     func FfiOHOSMediaAVRecorderStop(id: Int64): Int32
     func FfiOHOSMediaAVRecorderReset(id: Int64): Int32
     func FfiOHOSMediaAVRecorderRelease(id: Int64): Int32
-    func FfiOHOSMediaAVRecorderGetAVRecorderConfigV2(id: Int64, errCode: CPointer<Int32>): CAVRecorderConfigV2
+    func FfiOHOSMediaAVRecorderGetAVRecorderConfig(id: Int64, errCode: CPointer<Int32>): CAVRecorderConfig
     func FfiOHOSMediaAVRecorderGetAudioCapturerMaxAmplitude(id: Int64, errCode: CPointer<Int32>): Int32
     func FfiOHOSMediaAVRecorderUpdateRotation(id: Int64, rotation: Int32, errCode: CPointer<Int32>): Unit
     func FfiOHOSMediaAVRecorderOn(id: Int64, eventType: Int32, callbackId: Int64): Int32

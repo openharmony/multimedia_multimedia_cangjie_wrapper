@@ -23,17 +23,17 @@ import ohos.ffi.{Callback1Param, RemoteDataLite, SUCCESS_CODE, releaseFFIData}
 import ohos.labels.APILevel
 import ohos.multimedia.audio.AudioCapturerChangeInfo
 
-import std.collection.ArrayList
 import std.sync.Mutex
 
 class AVRecorderImpl <: RemoteDataLite {
-    // 每类事件一组（用户回调, lambdaId）注册表
-    let errorList_ = ArrayList<(CallbackObject, Int64)>()
+    // 每事件为单槽存储（后注册覆盖先注册）
+    // 字段值 = (用户回调, lambdaId)；None代表该事件当前无生效回调
     let errorMutex_ = Mutex()
-    let stateChangeList_ = ArrayList<(CallbackObject, Int64)>()
     let stateChangeMutex_ = Mutex()
-    let audioCapturerChangeList_ = ArrayList<(CallbackObject, Int64)>()
     let audioCapturerChangeMutex_ = Mutex()
+    var errorCb_: ?(CallbackObject, Int64) = None
+    var stateChangeCb_: ?(CallbackObject, Int64) = None
+    var audioCapturerChangeCb_: ?(CallbackObject, Int64) = None
 
     init(instanceId: Int64) {
         super(instanceId)
@@ -53,12 +53,6 @@ class AVRecorderImpl <: RemoteDataLite {
 /**
  * Creates an AVRecorder instance. This API uses an asynchronous callback to return the result.
  *
- * > **NOTE**
- * >
- * > An application can create multiple AVRecorder instances. However, because the device shares a common audio
- * > channel, only one instance can record audio at a time. Any attempt to create the second instance for audio
- * > recording fails due to audio channel conflicts.
- *
  * @param { AsyncCallback<AVRecorder> } callback - Callback function, which returns an **AVRecorder**
  * instance for
  *     recording audio and video. Otherwise, **null** is returned.
@@ -70,18 +64,20 @@ class AVRecorderImpl <: RemoteDataLite {
     throwexception: true
 ]
 public func createAVRecorder(callback: AsyncCallback<AVRecorder>): Unit {
-    var errCode: Int32 = 0
-    let id = unsafe { FfiOHOSMediaAVRecorderCreateAVRecorder(inout errCode) }
-    if (id <= 0) {
-        errCode = MEDIA_MEMORY_ERROR
+    spawn { =>
+        var errCode: Int32 = 0
+        let id = unsafe { FfiOHOSMediaAVRecorderCreateAVRecorder(inout errCode) }
+        if (id <= 0) {
+            errCode = MEDIA_MEMORY_ERROR
+        }
+        if (errCode != SUCCESS_CODE) {
+            let errorCode = codeTransform(errCode)
+            AV_PLAYER_LOG.error("AVRecorder createAVRecorder failed: ${getErrorMsg(errorCode)}")
+            callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
+            return
+        }
+        callback(None, Some(AVRecorder(id)))
     }
-    if (errCode != SUCCESS_CODE) {
-        let errorCode = codeTransform(errCode)
-        AV_PLAYER_LOG.error("AVRecorder createAVRecorder failed: ${getErrorMsg(errorCode)}")
-        callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
-        return
-    }
-    callback(None, Some(AVRecorder(id)))
 }
 
 /**
@@ -128,10 +124,12 @@ public class AVRecorder {
         throwexception: true
     ]
     public func prepare(config: AVRecorderConfig, callback: AsyncCallback<Unit>): Unit {
-        let cConfig = CAVRecorderConfigV2(config)
-        let errCode = unsafe { FfiOHOSMediaAVRecorderPrepareV2(avRecorderImpl.id, cConfig) }
-        cConfig.free()
-        invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "prepare")
+        spawn {
+            let cConfig = CAVRecorderConfig(config)
+            let errCode = unsafe { FfiOHOSMediaAVRecorderPrepare(avRecorderImpl.id, cConfig) }
+            cConfig.free()
+            invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "prepare")
+        }
     }
 
     /**
@@ -156,18 +154,20 @@ public class AVRecorder {
         throwexception: true
     ]
     public func getAVRecorderConfig(callback: AsyncCallback<AVRecorderConfig>): Unit {
-        var errCode: Int32 = 0
-        let cConfig = unsafe { FfiOHOSMediaAVRecorderGetAVRecorderConfigV2(avRecorderImpl.id, inout errCode) }
-        if (errCode == SUCCESS_CODE) {
-            // 成功路径：C++ malloc 的字符串由 toCJConfig 消费式释放
-            let config = cConfig.toCJConfig()
-            invokeAsyncCallbackData(callback, errCode, config, "AVRecorder", "getAVRecorderConfig")
-        } else {
-            // 失败路径：C++ 返回零初始化结构（无 malloc）；free 兜底防部分填充场景（全空指针防护）
-            cConfig.free()
-            let errorCode = codeTransform(errCode)
-            AV_PLAYER_LOG.error("AVRecorder getAVRecorderConfig failed: ${getErrorMsg(errorCode)}")
-            callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
+        spawn {
+            var errCode: Int32 = 0
+            let cConfig = unsafe { FfiOHOSMediaAVRecorderGetAVRecorderConfig(avRecorderImpl.id, inout errCode) }
+            if (errCode == SUCCESS_CODE) {
+                // 成功路径：C++ malloc 的字符串由 toCJConfig 消费式释放
+                let config = cConfig.toCJConfig()
+                invokeAsyncCallbackData(callback, errCode, config, "AVRecorder", "getAVRecorderConfig")
+            } else {
+                // 失败路径：C++ 返回零初始化结构（无 malloc）；free 兜底防部分填充场景（全空指针防护）
+                cConfig.free()
+                let errorCode = codeTransform(errCode)
+                AV_PLAYER_LOG.error("AVRecorder getAVRecorderConfig failed: ${getErrorMsg(errorCode)}")
+                callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
+            }
         }
     }
 
@@ -196,19 +196,21 @@ public class AVRecorder {
         throwexception: true
     ]
     public func getInputSurface(callback: AsyncCallback<String>): Unit {
-        var errCode: Int32 = 0
-        let cSurface = unsafe { FfiOHOSMediaAVRecorderGetInputSurface(avRecorderImpl.id, inout errCode) }
-        let surface = if (cSurface.isNull()) {
-            ""
-        } else {
-            cSurface.toString()
-        }
-        unsafe {
-            if (!cSurface.isNull()) {
-                LibC.free(cSurface)
+        spawn {
+            var errCode: Int32 = 0
+            let cSurface = unsafe { FfiOHOSMediaAVRecorderGetInputSurface(avRecorderImpl.id, inout errCode) }
+            let surface = if (cSurface.isNull()) {
+                ""
+            } else {
+                cSurface.toString()
             }
+            unsafe {
+                if (!cSurface.isNull()) {
+                    LibC.free(cSurface)
+                }
+            }
+            invokeAsyncCallbackData(callback, errCode, surface, "AVRecorder", "getInputSurface")
         }
-        invokeAsyncCallbackData(callback, errCode, surface, "AVRecorder", "getInputSurface")
     }
 
     /**
@@ -230,9 +232,16 @@ public class AVRecorder {
         throwexception: true
     ]
     public func updateRotation(rotation: Int32, callback: AsyncCallback<Unit>): Unit {
-        var errCode: Int32 = 0
-        unsafe { FfiOHOSMediaAVRecorderUpdateRotation(avRecorderImpl.id, rotation, inout errCode) }
-        invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "updateRotation")
+        // 参数校验：仅支持 0/90/180/270
+        if (rotation != 0 && rotation != 90 && rotation != 180 && rotation != 270) {
+            AV_PLAYER_LOG.error("AVRecorder updateRotation failed: rotation ${rotation} is not supported, should be 0, 90, 180 or 270")
+            throw BusinessException(401, "The rotation parameter value should be one of the following values: 0, 90, 180, 270.")
+        }
+        spawn {
+            var errCode: Int32 = 0
+            unsafe { FfiOHOSMediaAVRecorderUpdateRotation(avRecorderImpl.id, rotation, inout errCode) }
+            invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "updateRotation")
+        }
     }
 
     /**
@@ -256,8 +265,10 @@ public class AVRecorder {
         throwexception: true
     ]
     public func start(callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiOHOSMediaAVRecorderStart(avRecorderImpl.id) }
-        invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "start")
+        spawn {
+            let errCode = unsafe { FfiOHOSMediaAVRecorderStart(avRecorderImpl.id) }
+            invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "start")
+        }
     }
 
     /**
@@ -280,8 +291,10 @@ public class AVRecorder {
         throwexception: true
     ]
     public func pause(callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiOHOSMediaAVRecorderPause(avRecorderImpl.id) }
-        invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "pause")
+        spawn {
+            let errCode = unsafe { FfiOHOSMediaAVRecorderPause(avRecorderImpl.id) }
+            invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "pause")
+        }
     }
 
     /**
@@ -303,8 +316,10 @@ public class AVRecorder {
         throwexception: true
     ]
     public func resume(callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiOHOSMediaAVRecorderResume(avRecorderImpl.id) }
-        invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "resume")
+        spawn {
+            let errCode = unsafe { FfiOHOSMediaAVRecorderResume(avRecorderImpl.id) }
+            invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "resume")
+        }
     }
 
     /**
@@ -332,8 +347,10 @@ public class AVRecorder {
         throwexception: true
     ]
     public func stop(callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiOHOSMediaAVRecorderStop(avRecorderImpl.id) }
-        invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "stop")
+        spawn {
+            let errCode = unsafe { FfiOHOSMediaAVRecorderStop(avRecorderImpl.id) }
+            invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "stop")
+        }
     }
 
     /**
@@ -348,6 +365,7 @@ public class AVRecorder {
      *
      * @param { AsyncCallback<Unit> } callback - Callback used to return the result. If the
      *     operation is successful, **err** is **undefined**; otherwise, **err** is an error object.
+     * @throws { BusinessException } 5400102 - Operate not permit. Return by callback.
      * @throws { BusinessException } 5400103 - IO error. Return by callback.
      * @throws { BusinessException } 5400105 - Service died. Return by callback.
      */
@@ -357,8 +375,10 @@ public class AVRecorder {
         throwexception: true
     ]
     public func reset(callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiOHOSMediaAVRecorderReset(avRecorderImpl.id) }
-        invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "reset")
+        spawn {
+            let errCode = unsafe { FfiOHOSMediaAVRecorderReset(avRecorderImpl.id) }
+            invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "reset")
+        }
     }
 
     /**
@@ -376,8 +396,10 @@ public class AVRecorder {
         throwexception: true
     ]
     public func release(callback: AsyncCallback<Unit>): Unit {
-        let errCode = unsafe { FfiOHOSMediaAVRecorderRelease(avRecorderImpl.id) }
-        invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "release")
+        spawn {
+            let errCode = unsafe { FfiOHOSMediaAVRecorderRelease(avRecorderImpl.id) }
+            invokeAsyncCallbackUnit(callback, errCode, "AVRecorder", "release")
+        }
     }
 
     /**
@@ -407,9 +429,11 @@ public class AVRecorder {
         throwexception: true
     ]
     public func getAudioCapturerMaxAmplitude(callback: AsyncCallback<Int32>): Unit {
-        var errCode: Int32 = 0
-        let amplitude = unsafe { FfiOHOSMediaAVRecorderGetAudioCapturerMaxAmplitude(avRecorderImpl.id, inout errCode) }
-        invokeAsyncCallbackData(callback, errCode, amplitude, "AVRecorder", "getAudioCapturerMaxAmplitude")
+        spawn {
+            var errCode: Int32 = 0
+            let amplitude = unsafe { FfiOHOSMediaAVRecorderGetAudioCapturerMaxAmplitude(avRecorderImpl.id, inout errCode) }
+            invokeAsyncCallbackData(callback, errCode, amplitude, "AVRecorder", "getAudioCapturerMaxAmplitude")
+        }
     }
 
     /**
@@ -428,10 +452,12 @@ public class AVRecorder {
         throwexception: true
     ]
     public func getAvailableEncoder(callback: AsyncCallback<Array<EncoderInfo>>): Unit {
-        var errCode: Int32 = 0
-        let carr = unsafe { FfiOHOSMediaAVRecorderGetEncoderInfo(avRecorderImpl.id, inout errCode) }
-        let arr = carr.toEncoderInfoArray()
-        invokeAsyncCallbackData(callback, errCode, arr, "AVRecorder", "getAvailableEncoder")
+        spawn {
+            var errCode: Int32 = 0
+            let carr = unsafe { FfiOHOSMediaAVRecorderGetEncoderInfo(avRecorderImpl.id, inout errCode) }
+            let arr = carr.toEncoderInfoArray()
+            invokeAsyncCallbackData(callback, errCode, arr, "AVRecorder", "getAvailableEncoder")
+        }
     }
 
     /**
@@ -456,20 +482,22 @@ public class AVRecorder {
         throwexception: true
     ]
     public func getCurrentAudioCapturerInfo(callback: AsyncCallback<AudioCapturerChangeInfo>): Unit {
-        var errCode: Int32 = 0
-        let cInfo = unsafe { FfiOHOSMediaAVRecorderGetCurrentAudioCapturerInfo(avRecorderImpl.id, inout errCode) }
-        // FFI 返回方向：C++ malloc 后无人释放，仓颉侧先完成只读转换，再释放 deviceDescriptors
-        if (errCode == SUCCESS_CODE) {
-            unsafe {
-                let info = cAudioCapturerChangeInfoToAudio(cInfo)
+        spawn {
+            var errCode: Int32 = 0
+            let cInfo = unsafe { FfiOHOSMediaAVRecorderGetCurrentAudioCapturerInfo(avRecorderImpl.id, inout errCode) }
+            // FFI 返回方向：C++ malloc 后无人释放，仓颉侧先完成只读转换，再释放 deviceDescriptors
+            if (errCode == SUCCESS_CODE) {
+                unsafe {
+                    let info = cAudioCapturerChangeInfoToAudio(cInfo)
+                    cInfo.free()
+                    invokeAsyncCallbackData(callback, errCode, info, "AVRecorder", "getCurrentAudioCapturerInfo")
+                }
+            } else {
                 cInfo.free()
-                invokeAsyncCallbackData(callback, errCode, info, "AVRecorder", "getCurrentAudioCapturerInfo")
+                let errorCode = codeTransform(errCode)
+                AV_PLAYER_LOG.error("AVRecorder getCurrentAudioCapturerInfo failed: ${getErrorMsg(errorCode)}")
+                callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
             }
-        } else {
-            cInfo.free()
-            let errorCode = codeTransform(errCode)
-            AV_PLAYER_LOG.error("AVRecorder getCurrentAudioCapturerInfo failed: ${getErrorMsg(errorCode)}")
-            callback(Some(BusinessException(errorCode, getErrorMsg(errorCode))), None)
         }
     }
 
@@ -500,9 +528,13 @@ public class AVRecorder {
     ]
     public func onError(callback: Callback0Argument): Unit {
         synchronized(avRecorderImpl.errorMutex_) {
-            if (findCallbackObject(avRecorderImpl.errorList_, callback)) {
-                AV_PLAYER_LOG.error("AVRecorder onError failed: The callback is already registered")
-                return
+            var oldLambdaId: ?Int64 = None
+            if (let Some((registered, lambdaId)) <- avRecorderImpl.errorCb_) {
+                if (refEq(registered, callback)) {
+                    AV_PLAYER_LOG.info("AVRecorder onError: The callback is already registered")
+                    return
+                }
+                oldLambdaId = lambdaId
             }
             unsafe {
                 // onError 契约要求错误码随事件上报（value.code 已是 ExtAPI9 口径）；
@@ -514,7 +546,11 @@ public class AVRecorder {
                 let lambdaData = Callback1Param<CErrorInfo, Unit>(wrapper)
                 let errCode = FfiOHOSMediaAVRecorderOn(avRecorderImpl.id, RECORDER_EVENT_ERROR, lambdaData.getID())
                 throwIfNotSuccess(errCode, "AVRecorder", "onError")
-                avRecorderImpl.errorList_.add((callback, lambdaData.getID()))
+                avRecorderImpl.errorCb_ = (callback, lambdaData.getID())
+            }
+            // 释放被覆盖旧 lambda 的 FFIData
+            if (let Some(id) <- oldLambdaId) {
+                releaseFFIData(id)
             }
         }
     }
@@ -533,9 +569,13 @@ public class AVRecorder {
     ]
     public func onStateChange(callback: OnAVRecorderStateChangeHandler): Unit {
         synchronized(avRecorderImpl.stateChangeMutex_) {
-            if (findCallbackObject(avRecorderImpl.stateChangeList_, callback)) {
-                AV_PLAYER_LOG.error("AVRecorder onStateChange failed: The callback is already registered")
-                return
+            var oldLambdaId: ?Int64 = None
+            if (let Some((registered, lambdaId)) <- avRecorderImpl.stateChangeCb_) {
+                if (refEq(registered, callback)) {
+                    AV_PLAYER_LOG.info("AVRecorder onStateChange: The callback is already registered")
+                    return
+                }
+                oldLambdaId = lambdaId
             }
             unsafe {
                 // C++ 适配层在调用后 free(handler.state)，此处只读
@@ -546,7 +586,11 @@ public class AVRecorder {
                 let errCode = FfiOHOSMediaAVRecorderOn(avRecorderImpl.id, RECORDER_EVENT_STATE_CHANGE,
                     lambdaData.getID())
                 throwIfNotSuccess(errCode, "AVRecorder", "onStateChange")
-                avRecorderImpl.stateChangeList_.add((callback, lambdaData.getID()))
+                avRecorderImpl.stateChangeCb_ = (callback, lambdaData.getID())
+            }
+            // 释放被覆盖旧 lambda 的 FFIData
+            if (let Some(id) <- oldLambdaId) {
+                releaseFFIData(id)
             }
         }
     }
@@ -565,9 +609,13 @@ public class AVRecorder {
     ]
     public func onAudioCapturerChange(callback: Callback1Argument<AudioCapturerChangeInfo>): Unit {
         synchronized(avRecorderImpl.audioCapturerChangeMutex_) {
-            if (findCallbackObject(avRecorderImpl.audioCapturerChangeList_, callback)) {
-                AV_PLAYER_LOG.error("AVRecorder onAudioCapturerChange failed: The callback is already registered")
-                return
+            var oldLambdaId: ?Int64 = None
+            if (let Some((registered, lambdaId)) <- avRecorderImpl.audioCapturerChangeCb_) {
+                if (refEq(registered, callback)) {
+                    AV_PLAYER_LOG.info("AVRecorder onAudioCapturerChange: The callback is already registered")
+                    return
+                }
+                oldLambdaId = lambdaId
             }
             unsafe {
                 // C++ 适配层在调用后 FreeCArrDeviceDescriptor，此处只读转换后投递
@@ -577,7 +625,11 @@ public class AVRecorder {
                 let errCode = FfiOHOSMediaAVRecorderOn(avRecorderImpl.id, RECORDER_EVENT_AUDIO_CAPTURE_CHANGE,
                     lambdaData.getID())
                 throwIfNotSuccess(errCode, "AVRecorder", "onAudioCapturerChange")
-                avRecorderImpl.audioCapturerChangeList_.add((callback, lambdaData.getID()))
+                avRecorderImpl.audioCapturerChangeCb_ = (callback, lambdaData.getID())
+            }
+            // 释放被覆盖旧 lambda 的 FFIData
+            if (let Some(id) <- oldLambdaId) {
+                releaseFFIData(id)
             }
         }
     }
@@ -589,25 +641,16 @@ public class AVRecorder {
      * @param { ?Callback0Argument } [callback] - Callback invoked when the event is triggered.
      *     If this parameter is specified, only the specified callback is unregistered.
      *     Otherwise, all callbacks associated with the **error** event will be unregistered.
-     * @throws { BusinessException } 5400102 - Operation not allowed.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVRecorder",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVRecorder"
     ]
     public func offError(callback!: ?Callback0Argument = None): Unit {
-        match (callback) {
-            case Some(cb) => offRecorderCallback(avRecorderImpl.errorList_, avRecorderImpl.errorMutex_, cb,
-                FfiOHOSMediaAVRecorderOffWithCallbackId, RECORDER_EVENT_ERROR, avRecorderImpl.id, "AVRecorder")
-            case None => synchronized(avRecorderImpl.errorMutex_) {
-                if (avRecorderImpl.errorList_.size == 0) {
-                    AV_PLAYER_LOG.error("AVRecorder offError failed: The event is not registered")
-                    return
-                }
-                let errCode = unsafe { FfiOHOSMediaAVRecorderOff(avRecorderImpl.id, RECORDER_EVENT_ERROR) }
-                throwIfNotSuccess(errCode, "AVRecorder", "offError")
-                avRecorderImpl.errorList_.clear()
+        synchronized(avRecorderImpl.errorMutex_) {
+            match (callback) {
+                case Some(cb) => offErrorWithCallback(cb)
+                case None => offErrorAll()
             }
         }
     }
@@ -619,25 +662,16 @@ public class AVRecorder {
      *     If this parameter is specified, only the specified callback is unregistered.
      *     Otherwise, all callbacks associated with the **stateChange** event will be
      *     unregistered.
-     * @throws { BusinessException } 5400102 - Operation not allowed.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVRecorder",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVRecorder"
     ]
     public func offStateChange(callback!: ?OnAVRecorderStateChangeHandler = None): Unit {
-        match (callback) {
-            case Some(cb) => offRecorderCallback(avRecorderImpl.stateChangeList_, avRecorderImpl.stateChangeMutex_, cb,
-                FfiOHOSMediaAVRecorderOffWithCallbackId, RECORDER_EVENT_STATE_CHANGE, avRecorderImpl.id, "AVRecorder")
-            case None => synchronized(avRecorderImpl.stateChangeMutex_) {
-                if (avRecorderImpl.stateChangeList_.size == 0) {
-                    AV_PLAYER_LOG.error("AVRecorder offStateChange failed: The event is not registered")
-                    return
-                }
-                let errCode = unsafe { FfiOHOSMediaAVRecorderOff(avRecorderImpl.id, RECORDER_EVENT_STATE_CHANGE) }
-                throwIfNotSuccess(errCode, "AVRecorder", "offStateChange")
-                avRecorderImpl.stateChangeList_.clear()
+        synchronized(avRecorderImpl.stateChangeMutex_) {
+            match (callback) {
+                case Some(cb) => offStateChangeWithCallback(cb)
+                case None => offStateChangeAll()
             }
         }
     }
@@ -649,39 +683,87 @@ public class AVRecorder {
      *     If this parameter is specified, only the specified callback is unregistered.
      *     Otherwise, all callbacks associated with the **audioCapturerChange** event will be
      *     unregistered.
-     * @throws { BusinessException } 5400102 - Operation not allowed.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVRecorder",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVRecorder"
     ]
     public func offAudioCapturerChange(callback!: ?Callback1Argument<AudioCapturerChangeInfo> = None): Unit {
-        match (callback) {
-            case Some(cb) => offRecorderCallback(avRecorderImpl.audioCapturerChangeList_,
-                avRecorderImpl.audioCapturerChangeMutex_, cb, FfiOHOSMediaAVRecorderOffWithCallbackId,
-                RECORDER_EVENT_AUDIO_CAPTURE_CHANGE, avRecorderImpl.id, "AVRecorder")
-            case None => synchronized(avRecorderImpl.audioCapturerChangeMutex_) {
-                if (avRecorderImpl.audioCapturerChangeList_.size == 0) {
-                    AV_PLAYER_LOG.error("AVRecorder offAudioCapturerChange failed: The event is not registered")
-                    return
-                }
-                let errCode = unsafe { FfiOHOSMediaAVRecorderOff(avRecorderImpl.id, RECORDER_EVENT_AUDIO_CAPTURE_CHANGE) }
-                throwIfNotSuccess(errCode, "AVRecorder", "offAudioCapturerChange")
-                avRecorderImpl.audioCapturerChangeList_.clear()
+        synchronized(avRecorderImpl.audioCapturerChangeMutex_) {
+            match (callback) {
+                case Some(cb) => offAudioCapturerChangeWithCallback(cb)
+                case None => offAudioCapturerChangeAll()
             }
+        }
+    }
+
+    private func offErrorWithCallback(cb: Callback0Argument): Unit {
+        if (let Some((registered, lambdaId)) <- avRecorderImpl.errorCb_) {
+            if (refEq(registered, cb)) {
+                offRecorderEventWithCallbackId(avRecorderImpl.id, RECORDER_EVENT_ERROR, lambdaId, "offError")
+                avRecorderImpl.errorCb_ = None
+                return
+            }
+        }
+        AV_PLAYER_LOG.info("AVRecorder offError: The callback is not registered")
+    }
+
+    private func offErrorAll(): Unit {
+        if (let Some((_, lambdaId)) <- avRecorderImpl.errorCb_) {
+            offRecorderEventAll(avRecorderImpl.id, RECORDER_EVENT_ERROR, lambdaId, "offError")
+            avRecorderImpl.errorCb_ = None
+        } else {
+            AV_PLAYER_LOG.info("AVRecorder offError: The event is not registered")
+        }
+    }
+
+    private func offStateChangeWithCallback(cb: OnAVRecorderStateChangeHandler): Unit {
+        if (let Some((registered, lambdaId)) <- avRecorderImpl.stateChangeCb_) {
+            if (refEq(registered, cb)) {
+                offRecorderEventWithCallbackId(avRecorderImpl.id, RECORDER_EVENT_STATE_CHANGE, lambdaId, "offStateChange")
+                avRecorderImpl.stateChangeCb_ = None
+                return
+            }
+        }
+        AV_PLAYER_LOG.info("AVRecorder offStateChange: The callback is not registered")
+    }
+
+    private func offStateChangeAll(): Unit {
+        if (let Some((_, lambdaId)) <- avRecorderImpl.stateChangeCb_) {
+            offRecorderEventAll(avRecorderImpl.id, RECORDER_EVENT_STATE_CHANGE, lambdaId, "offStateChange")
+            avRecorderImpl.stateChangeCb_ = None
+        } else {
+            AV_PLAYER_LOG.info("AVRecorder offStateChange: The event is not registered")
+        }
+    }
+
+    private func offAudioCapturerChangeWithCallback(cb: Callback1Argument<AudioCapturerChangeInfo>): Unit {
+        if (let Some((registered, lambdaId)) <- avRecorderImpl.audioCapturerChangeCb_) {
+            if (refEq(registered, cb)) {
+                offRecorderEventWithCallbackId(avRecorderImpl.id, RECORDER_EVENT_AUDIO_CAPTURE_CHANGE, lambdaId, "offAudioCapturerChange")
+                avRecorderImpl.audioCapturerChangeCb_ = None
+                return
+            }
+        }
+        AV_PLAYER_LOG.info("AVRecorder offAudioCapturerChange: The callback is not registered")
+    }
+
+    private func offAudioCapturerChangeAll(): Unit {
+        if (let Some((_, lambdaId)) <- avRecorderImpl.audioCapturerChangeCb_) {
+            offRecorderEventAll(avRecorderImpl.id, RECORDER_EVENT_AUDIO_CAPTURE_CHANGE, lambdaId, "offAudioCapturerChange")
+            avRecorderImpl.audioCapturerChangeCb_ = None
+        } else {
+            AV_PLAYER_LOG.info("AVRecorder offAudioCapturerChange: The event is not registered")
         }
     }
 
     /**
      * AVRecorder state. It can be used as a query parameter when the AVRecorder is in any state.
      *
-     * @throws { BusinessException } 5400102 - Operation not allowed.
      */
     @!APILevel[
         since: "26.1.0",
-        syscap: "SystemCapability.Multimedia.Media.AVRecorder",
-        throwexception: true
+        syscap: "SystemCapability.Multimedia.Media.AVRecorder"
     ]
     public prop state: AVRecorderState {
         get() {
@@ -701,4 +783,21 @@ public class AVRecorder {
             return AVRecorderState.parse(stateStr)
         }
     }
+}
+
+
+/// 精确注销指定事件（按 lambdaId 调 OffWithCallbackId 并释放对应 FFIData）。
+private func offRecorderEventWithCallbackId(id: Int64, event: Int32, lambdaId: Int64,
+    funcName: String): Unit {
+    let errCode = unsafe { FfiOHOSMediaAVRecorderOffWithCallbackId(id, event, lambdaId) }
+    throwIfNotSuccess(errCode, "AVRecorder", funcName)
+    releaseFFIData(lambdaId)
+}
+
+/// 全量注销指定事件（调 Off 并释放当前已注册回调的 FFIData）。
+private func offRecorderEventAll(id: Int64, event: Int32, lambdaId: Int64,
+    funcName: String): Unit {
+    let errCode = unsafe { FfiOHOSMediaAVRecorderOff(id, event) }
+    throwIfNotSuccess(errCode, "AVRecorder", funcName)
+    releaseFFIData(lambdaId)
 }
